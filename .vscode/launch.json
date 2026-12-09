@@ -1,0 +1,45 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Parking Garage API",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/ParkingGarage.Api/bin/Debug/net10.0/ParkingGarage.Api.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/src/ParkingGarage.Api",
+      "stopAtEntry": false,
+      "console": "internalConsole",
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s/swagger"
+      },
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5080"
+      }
+    },
+    {
+      "name": "Parking Garage API + database (Docker)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "database-and-build",
+      "program": "${workspaceFolder}/src/ParkingGarage.Api/bin/Debug/net10.0/ParkingGarage.Api.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/src/ParkingGarage.Api",
+      "stopAtEntry": false,
+      "console": "internalConsole",
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s/swagger"
+      },
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5080"
+      }
+    }
+  ]
+}

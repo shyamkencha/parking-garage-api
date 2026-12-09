@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<docs>
+  <member name="RegisterEntry">
+    <summary>A car enters the garage.</summary>
+    <remarks>
+      The entry is refused when the garage is full or when a car with the same license plate is already inside.
+      Spaces and hyphens in the plate are ignored and letters are case-insensitive, so "ab-123 c" and "AB123C" are the same car.
+
+      Sample request:
+
+          POST /entries
+          {
+            "licensePlate": "AB-123-C"
+          }
+
+      Sample response (201 Created):
+
+          {
+            "licensePlate": "AB123C",
+            "enteredAt": "2026-12-09T08:15:00Z"
+          }
+
+      Sample response when the garage is full (409 Conflict):
+
+          {
+            "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+            "title": "Garage is full",
+            "status": 409,
+            "detail": "The garage is full: all 50 spaces are occupied."
+          }
+    </remarks>
+    <param name="request">The car that enters.</param>
+    <param name="cancellationToken">Cancels the request.</param>
+    <response code="201">The car entered the garage.</response>
+    <response code="400">The license plate is missing or not valid.</response>
+    <response code="409">The garage is full, or a car with this license plate is already inside.</response>
+  </member>
+</docs>

@@ -1,0 +1,30 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+publish/
+
+# IDE
+.vs/
+.idea/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+*.user
+*.suo
+*.DotSettings.user
+
+# Test and coverage output
+TestResults/
+coverage/
+*.trx
+
+# Local environment
+.env
+*.log
+logs/
+appsettings.Local.json
+
+# OS
+.DS_Store
+Thumbs.db

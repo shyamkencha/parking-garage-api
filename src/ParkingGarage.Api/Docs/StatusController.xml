@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<docs>
+  <member name="GetStatus">
+    <summary>Returns the free spaces and the cars that are inside.</summary>
+    <remarks>
+      Cars are listed in order of arrival. Times are in UTC.
+
+      Sample response (200 OK):
+
+          {
+            "capacity": 50,
+            "occupiedSpaces": 2,
+            "freeSpaces": 48,
+            "cars": [
+              { "licensePlate": "AB123C", "enteredAt": "2026-12-09T08:15:00Z" },
+              { "licensePlate": "XY987Z", "enteredAt": "2026-12-09T09:02:41Z" }
+            ]
+          }
+    </remarks>
+    <param name="cancellationToken">Cancels the request.</param>
+    <response code="200">The current occupancy of the garage.</response>
+  </member>
+</docs>

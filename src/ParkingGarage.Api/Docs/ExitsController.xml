@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<docs>
+  <member name="RegisterExit">
+    <summary>A car leaves the garage.</summary>
+    <remarks>
+      Returns the time the car was parked and the fee.
+      The first 30 minutes are free. After that every started hour costs 2 euro, with a maximum of 15 euro for each period of 24 hours.
+      The amounts are configurable.
+
+      Sample request:
+
+          POST /exits
+          {
+            "licensePlate": "AB-123-C"
+          }
+
+      Sample response (200 OK):
+
+          {
+            "licensePlate": "AB123C",
+            "enteredAt": "2026-12-09T08:15:00Z",
+            "leftAt": "2026-12-09T10:40:30Z",
+            "parkingTime": "02:25:30",
+            "fee": 4.00,
+            "currency": "EUR"
+          }
+
+      Sample response when the car is not inside (404 Not Found):
+
+          {
+            "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+            "title": "Car is not inside the garage",
+            "status": 404,
+            "detail": "No car with license plate 'AB123C' is inside the garage."
+          }
+    </remarks>
+    <param name="request">The car that leaves.</param>
+    <param name="cancellationToken">Cancels the request.</param>
+    <response code="200">The car left the garage. The body holds the parking time and the fee.</response>
+    <response code="400">The license plate is missing or not valid.</response>
+    <response code="404">No car with this license plate is inside the garage.</response>
+  </member>
+</docs>
