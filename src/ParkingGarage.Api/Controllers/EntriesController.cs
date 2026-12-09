@@ -15,8 +15,9 @@ public sealed class EntriesController(IParkingService parkingService) : Controll
     /// <include file="../Docs/EntriesController.xml" path="docs/member[@name='RegisterEntry']/*" />
     [HttpPost]
     [ProducesResponseType<EntryResponse>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> RegisterEntry(LicensePlateRequest request, CancellationToken cancellationToken)
     {
         var response = await parkingService.EnterAsync(request.LicensePlate, cancellationToken);

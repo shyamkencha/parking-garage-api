@@ -5,4 +5,8 @@
     <Project Path="src/ParkingGarage.Infrastructure/ParkingGarage.Infrastructure.csproj" />
     <Project Path="src/ParkingGarage.Api/ParkingGarage.Api.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ParkingGarage.UnitTests/ParkingGarage.UnitTests.csproj" />
+    <Project Path="tests/ParkingGarage.IntegrationTests/ParkingGarage.IntegrationTests.csproj" />
+  </Folder>
 </Solution>

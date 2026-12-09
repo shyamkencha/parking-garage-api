@@ -15,5 +15,18 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Default: Host=db;Port=5432;Database=parking_garage;Username=parking;Password=parking
+      Swagger__Enabled: "true"
+      # Garage__Capacity: "50"
+      # Garage__Tariff__HourlyRate: "2.00"
+    ports:
+      - "5080:8080"
+
 volumes:
   parking-db-data:

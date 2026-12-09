@@ -27,10 +27,14 @@ src/ParkingGarage.Application     Use cases (ParkingService), configuration opti
 src/ParkingGarage.Infrastructure  EF Core and PostgreSQL: DbContext, mappings, repository, unit of work, migrations.
 src/ParkingGarage.Api             Controllers, request and response models, error handling, Swagger, Serilog, composition root.
                                   Endpoint documentation (summaries, examples, response codes) is in src/ParkingGarage.Api/Docs.
-docs/                             Database design.
+docs/                             Database design and error codes.
 ```
 
 Dependencies point inwards: `Api` -> `Application` and `Infrastructure`, `Infrastructure` -> `Application` -> `Domain`.
+
+## Error handling
+
+Every failed request returns the same body with a stable `internalCode`, for example `2001` when the garage is full. The codes, the response format and how to add an error are described in [docs/error-codes.md](docs/error-codes.md). The texts live in `src/ParkingGarage.Api/errorCatalog.json`.
 
 ## Configuration
 
@@ -56,7 +60,9 @@ Serilog, configured entirely from configuration. Levels and overrides are in `ap
 
 ## Run and debug
 
-Requirements: .NET 10 SDK, and a PostgreSQL database that matches `ConnectionStrings:Default`. The included `docker-compose.yml` starts one:
+**Everything in Docker:** `docker compose up --build` starts PostgreSQL and the API. Swagger UI is at http://localhost:5080/swagger.
+
+**From the IDE.** Requirements: .NET 10 SDK, and a PostgreSQL database that matches `ConnectionStrings:Default`. The included `docker-compose.yml` starts one:
 
 ```bash
 docker compose up -d db
@@ -71,6 +77,21 @@ docker compose up -d db
 **Command line:** `dotnet run --project src/ParkingGarage.Api`
 
 Swagger UI opens at http://localhost:5080/swagger. Breakpoints work in all four projects.
+
+## Tests
+
+```bash
+dotnet test ParkingGarage.slnx
+```
+
+| Project                            | Content |
+|------------------------------------|---------|
+| `tests/ParkingGarage.UnitTests`        | xUnit with Moq. Fee calculation (many examples), plate rules, `ParkingService` with mocked repository and unit of work, options validation, error catalogue and exception middleware. No database needed. |
+| `tests/ParkingGarage.IntegrationTests` | xUnit with `WebApplicationFactory` and a real PostgreSQL started by Testcontainers. All endpoints, error responses, fees stored in the database, concurrent requests and the Swagger document. **Docker must be running.** |
+
+The clock is replaced by `FakeTimeProvider`, so tests of parking time do not wait. Assertions use the xUnit `Assert` class.
+
+CI (`.github/workflows/ci.yml`) builds, runs both test projects and builds the Docker image on every push and pull request.
 
 ## Database migrations
 

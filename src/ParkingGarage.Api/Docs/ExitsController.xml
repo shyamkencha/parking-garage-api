@@ -28,16 +28,21 @@
       Sample response when the car is not inside (404 Not Found):
 
           {
-            "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
-            "title": "Car is not inside the garage",
-            "status": 404,
-            "detail": "No car with license plate 'AB123C' is inside the garage."
+            "name": "VehicleNotInside",
+            "statusCode": 404,
+            "internalCode": 2003,
+            "shortMessage": "Car is not inside",
+            "detailedMessage": "No car with license plate 'AB123C' is inside the garage.",
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
           }
+
+      Error codes: 1000 invalid request, 2000 invalid license plate, 2003 car is not inside, 1001 unexpected error.
     </remarks>
     <param name="request">The car that leaves.</param>
     <param name="cancellationToken">Cancels the request.</param>
     <response code="200">The car left the garage. The body holds the parking time and the fee.</response>
-    <response code="400">The license plate is missing or not valid.</response>
-    <response code="404">No car with this license plate is inside the garage.</response>
+    <response code="400">The request is not valid (1000) or the license plate is not valid (2000).</response>
+    <response code="404">No car with this license plate is inside the garage (2003).</response>
+    <response code="500">Unexpected error (1001).</response>
   </member>
 </docs>

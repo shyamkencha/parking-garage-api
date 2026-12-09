@@ -15,8 +15,9 @@ public sealed class ExitsController(IParkingService parkingService) : Controller
     /// <include file="../Docs/ExitsController.xml" path="docs/member[@name='RegisterExit']/*" />
     [HttpPost]
     [ProducesResponseType<ExitResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<ExitResponse>> RegisterExit(LicensePlateRequest request, CancellationToken cancellationToken)
     {
         var response = await parkingService.ExitAsync(request.LicensePlate, cancellationToken);

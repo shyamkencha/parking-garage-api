@@ -1,3 +1,4 @@
+using ParkingGarage.Api.ErrorHandling;
 using ParkingGarage.Api.Extensions;
 using ParkingGarage.Application;
 using ParkingGarage.Infrastructure;
@@ -10,26 +11,25 @@ Log.Logger = new LoggerConfiguration()
 try
 {
     var builder = WebApplication.CreateBuilder(args);
+    builder.Configuration.AddJsonFile("errorCatalog.json", optional: true, reloadOnChange: false);
 
     builder.Host.UseSerilog((context, services, loggerConfiguration) => loggerConfiguration
         .ReadFrom.Configuration(context.Configuration)
         .ReadFrom.Services(services));
 
-    var connectionString = builder.Configuration.GetConnectionString("Default")
-        ?? throw new InvalidOperationException("Connection string 'Default' is not configured.");
-
     builder.Services.AddControllers();
     builder.Services
         .AddGarageOptions(builder.Configuration)
         .AddApplication()
-        .AddInfrastructure(connectionString)
-        .AddErrorHandling()
+        .AddInfrastructure(provider => provider.GetRequiredService<IConfiguration>().GetConnectionString("Default")
+            ?? throw new InvalidOperationException("Connection string 'Default' is not configured."))
+        .AddErrorHandling(builder.Configuration)
         .AddApiDocumentation();
 
     var app = builder.Build();
 
     app.UseSerilogRequestLogging();
-    app.UseExceptionHandler();
+    app.UseMiddleware<ExceptionHandlingMiddleware>();
 
     if (app.Configuration.GetValue<bool>("Swagger:Enabled"))
     {

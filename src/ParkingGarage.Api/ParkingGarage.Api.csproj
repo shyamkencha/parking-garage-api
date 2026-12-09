@@ -16,6 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Remove="errorCatalog.json" />
+    <Content Include="errorCatalog.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ParkingGarage.Application\ParkingGarage.Application.csproj" />
     <ProjectReference Include="..\ParkingGarage.Infrastructure\ParkingGarage.Infrastructure.csproj" />
   </ItemGroup>

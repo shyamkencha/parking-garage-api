@@ -7,9 +7,9 @@ namespace ParkingGarage.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, Func<IServiceProvider, string> connectionString)
     {
-        services.AddDbContext<ParkingDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<ParkingDbContext>((provider, options) => options.UseNpgsql(connectionString(provider)));
         services.AddScoped<IParkingStayRepository, ParkingStayRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

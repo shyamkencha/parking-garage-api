@@ -41,7 +41,11 @@ Choices I made where the brief is open:
 
 ## Rules and errors
 - License plates are trimmed, upper-cased and stripped of spaces and hyphens, so `ab-123 c` and `AB123C` are the same car. Only letters and digits are accepted, 2 to 12 characters.
-- Errors are returned as problem details: 400 for an invalid plate, 404 when a car that leaves is not inside, 409 when the garage is full or the car is already inside.
+- Every error has a stable numeric code (1xxx generic, 2xxx parking rules) and the same JSON body: name, status code, internal code, short message, detailed message and a trace id. Clients act on the code, the texts can change.
+- Business errors are exceptions that carry their code. One middleware turns them into responses, so controllers and services contain no error formatting.
+- The texts live in a JSON catalog, not in the code. The catalog is validated at startup: a code without a text stops the application.
+- An invalid plate is 400, a car that leaves but is not inside is 404, a full garage or a duplicate plate is 409. Unexpected exceptions are logged with their stack trace, the client only sees code 1001 and a trace id.
+- I did not use RFC 9457 problem details, because a stable numeric code is easier for clients to act on than a URL.
 
 ## Data
 - One table, `parking_stays`. A car is inside while `left_at` is empty. See `docs/database-design.md`.
@@ -54,6 +58,14 @@ Choices I made where the brief is open:
 - Configuration is validated at startup, the app does not start with a wrong tariff or capacity.
 - Migrations are applied at startup to make `docker compose up` a one-command start. In a real deployment I would run migrations as a separate step.
 - Swagger is enabled in every environment so the API is easy to try.
+
+## Testing
+- Unit and integration tests are separate projects, so the fast tests can run alone and the slow ones need only Docker.
+- Unit tests use xUnit and Moq. The service is tested with a mocked repository and unit of work, and the fee calculation with a table of examples that matches the table above.
+- Integration tests run the real API against a real PostgreSQL (Testcontainers). An in-memory database would not prove the partial unique index, the numeric type, the UTC timestamps or the advisory lock.
+- The concurrency tests send many requests at once and check that capacity and the one-open-stay-per-plate rule always hold.
+- Time is injected as `TimeProvider`, tests use `FakeTimeProvider`, so a 25 hour stay takes no time to test.
+- CI builds, runs both test projects and builds the Docker image.
 
 ## What I would improve with more time
 - Show times in the garage's local time zone next to UTC.

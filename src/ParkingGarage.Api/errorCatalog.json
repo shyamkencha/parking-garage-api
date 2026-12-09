@@ -1,0 +1,50 @@
+{
+  "ErrorCatalog": {
+    "GenericErrors": [
+      {
+        "Name": "ValidationError",
+        "StatusCode": 400,
+        "InternalCode": 1000,
+        "ShortMessage": "Invalid request",
+        "DetailedMessage": "{0}"
+      },
+      {
+        "Name": "InternalServerError",
+        "StatusCode": 500,
+        "InternalCode": 1001,
+        "ShortMessage": "Internal server error",
+        "DetailedMessage": "An unexpected error occurred. Please contact support and quote the trace id."
+      }
+    ],
+    "BusinessErrors": [
+      {
+        "Name": "InvalidLicensePlate",
+        "StatusCode": 400,
+        "InternalCode": 2000,
+        "ShortMessage": "Invalid license plate",
+        "DetailedMessage": "{0}"
+      },
+      {
+        "Name": "GarageFull",
+        "StatusCode": 409,
+        "InternalCode": 2001,
+        "ShortMessage": "Garage is full",
+        "DetailedMessage": "The garage is full: all {0} spaces are occupied."
+      },
+      {
+        "Name": "VehicleAlreadyInside",
+        "StatusCode": 409,
+        "InternalCode": 2002,
+        "ShortMessage": "Car is already inside",
+        "DetailedMessage": "A car with license plate '{0}' is already inside the garage."
+      },
+      {
+        "Name": "VehicleNotInside",
+        "StatusCode": 404,
+        "InternalCode": 2003,
+        "ShortMessage": "Car is not inside",
+        "DetailedMessage": "No car with license plate '{0}' is inside the garage."
+      }
+    ]
+  }
+}

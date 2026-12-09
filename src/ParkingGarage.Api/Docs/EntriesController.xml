@@ -23,16 +23,21 @@
       Sample response when the garage is full (409 Conflict):
 
           {
-            "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
-            "title": "Garage is full",
-            "status": 409,
-            "detail": "The garage is full: all 50 spaces are occupied."
+            "name": "GarageFull",
+            "statusCode": 409,
+            "internalCode": 2001,
+            "shortMessage": "Garage is full",
+            "detailedMessage": "The garage is full: all 50 spaces are occupied.",
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
           }
+
+      Error codes: 1000 invalid request, 2000 invalid license plate, 2001 garage is full, 2002 car is already inside, 1001 unexpected error.
     </remarks>
     <param name="request">The car that enters.</param>
     <param name="cancellationToken">Cancels the request.</param>
     <response code="201">The car entered the garage.</response>
-    <response code="400">The license plate is missing or not valid.</response>
-    <response code="409">The garage is full, or a car with this license plate is already inside.</response>
+    <response code="400">The request is not valid (1000) or the license plate is not valid (2000).</response>
+    <response code="409">The garage is full (2001), or a car with this license plate is already inside (2002).</response>
+    <response code="500">Unexpected error (1001).</response>
   </member>
 </docs>

@@ -14,6 +14,7 @@ public sealed class StatusController(IParkingService parkingService) : Controlle
     /// <include file="../Docs/StatusController.xml" path="docs/member[@name='GetStatus']/*" />
     [HttpGet]
     [ProducesResponseType<StatusResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<StatusResponse>> GetStatus(CancellationToken cancellationToken)
     {
         var response = await parkingService.GetStatusAsync(cancellationToken);
