@@ -1,0 +1,70 @@
+@page "/"
+@inject ParkingApiClient Api
+
+<PageTitle>Parking Garage</PageTitle>
+
+<div class="page-head">
+    <h1>Parking Garage</h1>
+    <button type="button" class="btn" disabled="@loading" @onclick="RefreshAsync">Refresh</button>
+</div>
+
+<HealthBanner OnChanged="OnAvailabilityChangedAsync" />
+
+@if (apiAvailable)
+{
+    <ApiErrorAlert Error="statusError" />
+}
+
+<StatusPanel Status="status" />
+
+<div class="columns">
+    <GatePanel OnChanged="RefreshAsync" Disabled="!apiAvailable" />
+    <CarsInsidePanel Cars="status?.Cars" />
+</div>
+
+<StayHistoryPanel @ref="history" />
+
+@code {
+    private StatusModel? status;
+    private ApiError? statusError;
+    private StayHistoryPanel? history;
+    private bool loading;
+    private bool apiAvailable = true;
+
+    protected override Task OnInitializedAsync() => LoadStatusAsync();
+
+    private async Task RefreshAsync()
+    {
+        loading = true;
+
+        await Task.WhenAll(LoadStatusAsync(), history?.RefreshAsync() ?? Task.CompletedTask);
+
+        loading = false;
+    }
+
+    private async Task OnAvailabilityChangedAsync(bool available)
+    {
+        var recovered = available && !apiAvailable;
+        apiAvailable = available;
+
+        if (recovered)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private async Task LoadStatusAsync()
+    {
+        var result = await Api.GetStatusAsync();
+
+        if (result.IsSuccess)
+        {
+            status = result.Value;
+            statusError = null;
+        }
+        else
+        {
+            statusError = result.Error;
+        }
+    }
+}

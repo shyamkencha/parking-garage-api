@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using ParkingGarage.Api.Health;
+
 namespace ParkingGarage.Api.Extensions;
 
 public static class WebApplicationExtensions
@@ -12,6 +15,22 @@ public static class WebApplicationExtensions
         });
 
         app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+
+        return app;
+    }
+
+    public static WebApplication MapHealthEndpoints(this WebApplication app)
+    {
+        app.MapHealthChecks("/health/live", new HealthCheckOptions
+        {
+            Predicate = _ => false,
+            ResponseWriter = HealthResponseWriter.WriteAsync,
+        });
+
+        app.MapHealthChecks("/health/ready", new HealthCheckOptions
+        {
+            ResponseWriter = HealthResponseWriter.WriteAsync,
+        });
 
         return app;
     }

@@ -31,6 +31,7 @@ public class ErrorCatalogValidatorTests
     [InlineData(ErrorCodes.GarageFull)]
     [InlineData(ErrorCodes.VehicleAlreadyInside)]
     [InlineData(ErrorCodes.VehicleNotInside)]
+    [InlineData(ErrorCodes.InvalidStayQuery)]
     public void Validate_CodeIsMissing_Fails(int missingCode)
     {
         var options = ShippedErrorCatalog.Load();

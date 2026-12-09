@@ -1,8 +1,5 @@
 namespace ParkingGarage.Api.ErrorHandling;
 
-/// <summary>
-/// The error catalog, bound from the "ErrorCatalog" section of errorCatalog.json.
-/// </summary>
 public sealed class ErrorCatalogOptions
 {
     public const string SectionName = "ErrorCatalog";

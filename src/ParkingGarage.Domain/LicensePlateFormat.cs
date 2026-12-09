@@ -2,18 +2,11 @@ using ParkingGarage.Domain.Exceptions;
 
 namespace ParkingGarage.Domain;
 
-/// <summary>
-/// Validates and normalizes license plates so that "ab-123 c" and "AB123C" identify the same car.
-/// </summary>
 public static class LicensePlateFormat
 {
     public const int MinLength = 2;
     public const int MaxLength = 12;
 
-    /// <summary>
-    /// Removes spaces and hyphens and converts the plate to upper case.
-    /// </summary>
-    /// <exception cref="InvalidLicensePlateException">The plate is empty or contains unsupported characters.</exception>
     public static string Normalize(string? licensePlate)
     {
         if (string.IsNullOrWhiteSpace(licensePlate))
@@ -32,4 +25,9 @@ public static class LicensePlateFormat
 
         return normalized;
     }
+
+    public static string ToSearchText(string? text) =>
+        string.IsNullOrWhiteSpace(text)
+            ? string.Empty
+            : new string(text.Where(c => c is not (' ' or '-')).ToArray()).ToUpperInvariant();
 }

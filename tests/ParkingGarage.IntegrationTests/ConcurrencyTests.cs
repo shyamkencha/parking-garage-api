@@ -4,10 +4,6 @@ using ParkingGarage.IntegrationTests.Infrastructure;
 
 namespace ParkingGarage.IntegrationTests;
 
-/// <summary>
-/// Many requests at the same moment must never break the rules.
-/// These tests only make sense against a real database.
-/// </summary>
 [Collection(ParkingApiCollection.Name)]
 public sealed class ConcurrencyTests(ParkingApiFixture fixture) : ParkingApiTestBase(fixture)
 {

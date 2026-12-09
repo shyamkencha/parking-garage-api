@@ -26,12 +26,13 @@ Every failed request returns the same JSON body. Clients should act on `internal
 
 | Code | Name                   | HTTP | When                                                              |
 |------|------------------------|------|-------------------------------------------------------------------|
-| 1000 | `ValidationError`      | 400  | The body is missing, is not valid JSON or a field is missing      |
+| 1000 | `ValidationError`      | 400  | The body is missing, is not valid JSON or a field is missing, or a query parameter cannot be read (for example `page=abc`) |
 | 1001 | `InternalServerError`  | 500  | Unexpected error. The details are only in the log.                |
 | 2000 | `InvalidLicensePlate`  | 400  | The plate is empty, too short or long, or has unsupported characters |
 | 2001 | `GarageFull`           | 409  | A car enters and every space is occupied                          |
 | 2002 | `VehicleAlreadyInside` | 409  | A car enters whose plate is already inside                        |
 | 2003 | `VehicleNotInside`     | 404  | A car leaves that is not inside                                   |
+| 2004 | `InvalidStayQuery`     | 400  | `GET /stays` has a page, page size, date range or filter that is out of range |
 
 1xxx are generic errors, 2xxx are parking rules.
 

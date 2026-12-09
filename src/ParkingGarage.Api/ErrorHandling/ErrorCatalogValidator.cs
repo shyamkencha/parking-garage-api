@@ -4,10 +4,6 @@ using ParkingGarage.Domain;
 
 namespace ParkingGarage.Api.ErrorHandling;
 
-/// <summary>
-/// Stops the application at startup when the error catalog is incomplete or inconsistent.
-/// Every code in <see cref="ErrorCodes"/> must have exactly one entry.
-/// </summary>
 public sealed class ErrorCatalogValidator : IValidateOptions<ErrorCatalogOptions>
 {
     private static readonly int[] RequiredCodes = typeof(ErrorCodes)

@@ -1,0 +1,39 @@
+<section class="panel">
+    <h2>Cars inside</h2>
+
+    @if (Cars is null)
+    {
+        <p class="muted">No data yet.</p>
+    }
+    else if (Cars.Count == 0)
+    {
+        <p class="muted">The garage is empty.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="grid">
+                <thead>
+                    <tr>
+                        <th>License plate</th>
+                        <th>Entered</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var car in Cars)
+                    {
+                        <tr>
+                            <td class="plate">@car.LicensePlate</td>
+                            <td>@Display.Utc(car.EnteredAt)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<CarInsideModel>? Cars { get; set; }
+}

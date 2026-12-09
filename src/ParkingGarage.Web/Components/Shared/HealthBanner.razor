@@ -1,0 +1,105 @@
+@implements IDisposable
+@inject ParkingApiClient Api
+@inject IOptions<UiOptions> Ui
+
+<div class="health @StateClass" role="status">
+    <span class="dot" aria-hidden="true"></span>
+    <span>@Label</span>
+</div>
+
+@if (health is { IsHealthy: false })
+{
+    <div class="alert error" role="alert">
+        <strong>@(health.IsReachable ? "The API reports a problem" : "The API is not reachable")</strong>
+        <div>
+            @(health.IsReachable
+                ? "The API answered, but one of its checks failed."
+                : "The page cannot reach the parking API.")
+            The gate is disabled until the API is healthy again. Checking again every @Ui.Value.HealthCheckIntervalSeconds seconds.
+        </div>
+        @foreach (var check in health.Checks.Where(c => c.Status != "Healthy"))
+        {
+            <div><small>@check.Name: @(check.Description ?? check.Status)</small></div>
+        }
+        <div class="actions">
+            <button type="button" class="btn small" disabled="@checking" @onclick="CheckAsync">Check now</button>
+        </div>
+    </div>
+}
+
+@code {
+    private readonly CancellationTokenSource stop = new();
+    private HealthModel? health;
+    private bool checking;
+
+    [Parameter]
+    public EventCallback<bool> OnChanged { get; set; }
+
+    private string StateClass => health is null ? "unknown" : health.IsHealthy ? "up" : "down";
+
+    private string Label => health switch
+    {
+        null => "Checking API",
+        { IsHealthy: true } => "API online",
+        { IsReachable: true } => "API unhealthy",
+        _ => "API offline",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CheckAsync();
+        _ = PollAsync();
+    }
+
+    private async Task PollAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(Ui.Value.HealthCheckIntervalSeconds));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(stop.Token))
+            {
+                await InvokeAsync(CheckAsync);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task CheckAsync()
+    {
+        if (checking)
+        {
+            return;
+        }
+
+        checking = true;
+
+        HealthModel result;
+        try
+        {
+            result = await Api.GetHealthAsync(stop.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        var changed = health is null || health.IsHealthy != result.IsHealthy;
+        health = result;
+        checking = false;
+        StateHasChanged();
+
+        if (changed)
+        {
+            await OnChanged.InvokeAsync(result.IsHealthy);
+        }
+    }
+
+    public void Dispose()
+    {
+        stop.Cancel();
+        stop.Dispose();
+    }
+}

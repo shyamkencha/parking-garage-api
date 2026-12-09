@@ -1,0 +1,89 @@
+@inject ParkingApiClient Api
+
+<section class="panel">
+    <h2>Gate</h2>
+
+    <div class="field">
+        <label for="license-plate">License plate</label>
+        <input id="license-plate" class="input" type="text" maxlength="20" autocomplete="off"
+               placeholder="AB-123-C" @bind="licensePlate" @bind:event="oninput" />
+    </div>
+
+    <div class="actions">
+        <button type="button" class="btn primary" disabled="@(busy || Disabled)" @onclick="EnterAsync">Enter</button>
+        <button type="button" class="btn" disabled="@(busy || Disabled)" @onclick="ExitAsync">Exit</button>
+    </div>
+
+    @if (message is not null)
+    {
+        <div class="alert success" role="status">@message</div>
+    }
+
+    <ApiErrorAlert Error="error" />
+</section>
+
+@code {
+    private string licensePlate = string.Empty;
+    private bool busy;
+    private string? message;
+    private ApiError? error;
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    private async Task EnterAsync()
+    {
+        Begin();
+
+        var result = await Api.EnterAsync(licensePlate);
+        if (result.IsSuccess)
+        {
+            message = $"{result.Value.LicensePlate} entered at {Display.Utc(result.Value.EnteredAt)}.";
+        }
+        else
+        {
+            error = result.Error;
+        }
+
+        await FinishAsync(result.IsSuccess);
+    }
+
+    private async Task ExitAsync()
+    {
+        Begin();
+
+        var result = await Api.ExitAsync(licensePlate);
+        if (result.IsSuccess)
+        {
+            var exit = result.Value;
+            message = $"{exit.LicensePlate} left after {Display.Duration(exit.ParkingTime)}. Fee: {Display.Money(exit.Fee, exit.Currency)}.";
+        }
+        else
+        {
+            error = result.Error;
+        }
+
+        await FinishAsync(result.IsSuccess);
+    }
+
+    private void Begin()
+    {
+        busy = true;
+        message = null;
+        error = null;
+    }
+
+    private async Task FinishAsync(bool changed)
+    {
+        busy = false;
+
+        if (changed)
+        {
+            licensePlate = string.Empty;
+            await OnChanged.InvokeAsync();
+        }
+    }
+}

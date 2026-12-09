@@ -19,12 +19,10 @@ public class FeeCalculatorTests
 
     public static TheoryData<TimeSpan, decimal> ExpectedFees => new()
     {
-        // Free time
         { TimeSpan.Zero, 0m },
         { Minutes(20), 0m },
         { Minutes(30), 0m },
 
-        // First started hour after the free time
         { Minutes(30) + TimeSpan.FromSeconds(1), 2m },
         { Minutes(31), 2m },
         { Minutes(35), 2m },
@@ -34,17 +32,14 @@ public class FeeCalculatorTests
         { Minutes(61), 2m },
         { Minutes(90), 2m },
 
-        // Second started hour
         { Minutes(91), 4m },
         { Hours(2) + Minutes(25), 4m },
         { Hours(3) + Minutes(30), 6m },
 
-        // Cap of 15 euro within 24 hours
         { Hours(7) + Minutes(30), 14m },
         { Hours(7) + Minutes(31), 15m },
         { Hours(24), 15m },
 
-        // A new period of 24 hours starts 24 hours after entry
         { Hours(24) + Minutes(1), 17m },
         { Hours(25), 17m },
         { Hours(48), 30m },

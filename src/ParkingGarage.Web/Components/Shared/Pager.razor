@@ -1,0 +1,35 @@
+@if (TotalPages > 1)
+{
+    <nav class="pager" aria-label="Pages">
+        <button type="button" class="btn small" disabled="@(Page <= 1)" @onclick="() => PageChanged.InvokeAsync(Page - 1)">Previous</button>
+
+        @foreach (var number in Numbers())
+        {
+            <button type="button" class="btn small @(number == Page ? "current" : string.Empty)"
+                    aria-current="@(number == Page ? "page" : null)"
+                    @onclick="() => PageChanged.InvokeAsync(number)">@number</button>
+        }
+
+        <button type="button" class="btn small" disabled="@(Page >= TotalPages)" @onclick="() => PageChanged.InvokeAsync(Page + 1)">Next</button>
+    </nav>
+}
+
+@code {
+    private const int Window = 5;
+
+    [Parameter]
+    public int Page { get; set; }
+
+    [Parameter]
+    public int TotalPages { get; set; }
+
+    [Parameter]
+    public EventCallback<int> PageChanged { get; set; }
+
+    private IEnumerable<int> Numbers()
+    {
+        var first = Math.Max(1, Math.Min(Page - Window / 2, TotalPages - Window + 1));
+        var last = Math.Min(TotalPages, first + Window - 1);
+        return Enumerable.Range(first, last - first + 1);
+    }
+}

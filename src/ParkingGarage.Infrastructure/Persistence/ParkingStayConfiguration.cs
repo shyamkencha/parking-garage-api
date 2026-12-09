@@ -35,7 +35,9 @@ public sealed class ParkingStayConfiguration : IEntityTypeConfiguration<ParkingS
 
         builder.Ignore(stay => stay.IsInside);
 
-        // A plate can only be inside once. Finished stays are not part of this index.
+        builder.HasIndex(stay => stay.EnteredAt)
+            .HasDatabaseName("ix_parking_stays_entered_at");
+
         builder.HasIndex(stay => stay.LicensePlate)
             .IsUnique()
             .HasFilter("left_at IS NULL")

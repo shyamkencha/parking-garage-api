@@ -44,6 +44,13 @@
         "InternalCode": 2003,
         "ShortMessage": "Car is not inside",
         "DetailedMessage": "No car with license plate '{0}' is inside the garage."
+      },
+      {
+        "Name": "InvalidStayQuery",
+        "StatusCode": 400,
+        "InternalCode": 2004,
+        "ShortMessage": "Invalid history query",
+        "DetailedMessage": "{0}"
       }
     ]
   }

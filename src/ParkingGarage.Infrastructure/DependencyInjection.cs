@@ -11,6 +11,7 @@ public static class DependencyInjection
     {
         services.AddDbContext<ParkingDbContext>((provider, options) => options.UseNpgsql(connectionString(provider)));
         services.AddScoped<IParkingStayRepository, ParkingStayRepository>();
+        services.AddScoped<IParkingStayQueries, ParkingStayQueries>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;

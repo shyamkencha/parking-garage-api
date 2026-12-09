@@ -2,9 +2,6 @@ using Microsoft.Extensions.Options;
 
 namespace ParkingGarage.Application.Configuration;
 
-/// <summary>
-/// Stops the application at startup when the garage configuration is missing or invalid.
-/// </summary>
 public sealed class GarageOptionsValidator : IValidateOptions<GarageOptions>
 {
     public ValidateOptionsResult Validate(string? name, GarageOptions options)

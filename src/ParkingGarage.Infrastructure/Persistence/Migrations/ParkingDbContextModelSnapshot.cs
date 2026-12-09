@@ -49,6 +49,9 @@ namespace ParkingGarage.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EnteredAt")
+                        .HasDatabaseName("ix_parking_stays_entered_at");
+
                     b.HasIndex("LicensePlate")
                         .IsUnique()
                         .HasDatabaseName("ux_parking_stays_open_license_plate")

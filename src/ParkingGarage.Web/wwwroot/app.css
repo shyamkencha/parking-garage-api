@@ -1,0 +1,384 @@
+:root {
+    --bg: #f4f6f8;
+    --surface: #ffffff;
+    --border: #d9dfe5;
+    --text: #1d2733;
+    --muted: #66758a;
+    --primary: #1f6feb;
+    --primary-dark: #1859bd;
+    --ok: #1a7f4b;
+    --danger: #c62828;
+    --radius: 8px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+main.container {
+    padding-bottom: 48px;
+}
+
+.app-header {
+    background: #14202e;
+    color: #fff;
+    padding: 14px 0;
+}
+
+.brand {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 24px 0 16px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 1.6rem;
+}
+
+h2 {
+    margin: 0 0 14px;
+    font-size: 1.1rem;
+}
+
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 20px;
+}
+
+.panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: minmax(260px, 1fr) 2fr;
+    gap: 20px;
+    align-items: start;
+}
+
+@media (max-width: 800px) {
+    .columns {
+        grid-template-columns: 1fr;
+    }
+}
+
+.muted {
+    color: var(--muted);
+}
+
+/* Occupancy */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+}
+
+.card .label {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.card .value {
+    font-size: 1.9rem;
+    font-weight: 600;
+}
+
+.value.ok {
+    color: var(--ok);
+}
+
+.value.danger {
+    color: var(--danger);
+}
+
+.meter {
+    height: 10px;
+    background: #e6ebf0;
+    border-radius: 5px;
+    margin-top: 14px;
+    overflow: hidden;
+}
+
+.meter-fill {
+    height: 100%;
+    background: var(--primary);
+    transition: width 0.3s ease;
+}
+
+.meter-fill.full {
+    background: var(--danger);
+}
+
+/* Forms */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+label {
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.input {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: inherit;
+    background: #fff;
+    color: var(--text);
+}
+
+.input:focus-visible, .btn:focus-visible, .sort:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn {
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+    background: #eef2f6;
+}
+
+.btn.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.btn.primary:hover:not(:disabled) {
+    background: var(--primary-dark);
+}
+
+.btn.small {
+    padding: 4px 10px;
+    font-size: 0.85rem;
+}
+
+.btn.current {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 8px;
+}
+
+.filters .field {
+    margin-bottom: 0;
+}
+
+/* Alerts */
+.alert {
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin: 12px 0;
+    border: 1px solid;
+}
+
+.alert.error {
+    background: #fdecea;
+    border-color: #f5b5b0;
+    color: #7a1f17;
+}
+
+.alert.success {
+    background: #e8f6ee;
+    border-color: #a8dcc0;
+    color: #14583a;
+}
+
+.alert small {
+    display: block;
+    margin-top: 4px;
+    opacity: 0.8;
+}
+
+/* Tables */
+.table-wrap {
+    overflow-x: auto;
+}
+
+.table-wrap.loading {
+    opacity: 0.55;
+}
+
+.grid {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.grid th, .grid td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.grid th {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+}
+
+.grid td.num {
+    font-variant-numeric: tabular-nums;
+}
+
+.grid td.plate {
+    font-weight: 600;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.sort {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+}
+
+.sort:hover {
+    color: var(--text);
+}
+
+.badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.badge.inside {
+    background: #e3eefe;
+    color: #174ea6;
+}
+
+.badge.left {
+    background: #eceff2;
+    color: #4b5a6b;
+}
+
+.grid-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.pager {
+    display: flex;
+    gap: 4px;
+}
+
+/* API health */
+.health {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 0.85rem;
+    color: #4b5a6b;
+}
+
+.health .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #9aa7b4;
+}
+
+.health.up .dot {
+    background: #2a9d5c;
+}
+
+.health.down .dot {
+    background: #c0392b;
+}
+
+/* Blazor */
+#blazor-error-ui {
+    background: #fff4c2;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}

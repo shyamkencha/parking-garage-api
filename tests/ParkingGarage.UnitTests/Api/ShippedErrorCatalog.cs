@@ -3,9 +3,6 @@ using ParkingGarage.Api.ErrorHandling;
 
 namespace ParkingGarage.UnitTests.Api;
 
-/// <summary>
-/// Loads the errorCatalog.json that the API ships with, so the tests check the real file.
-/// </summary>
 internal static class ShippedErrorCatalog
 {
     public static ErrorCatalogOptions Load() =>

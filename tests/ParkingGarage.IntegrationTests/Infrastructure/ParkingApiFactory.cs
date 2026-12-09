@@ -7,10 +7,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ParkingGarage.IntegrationTests.Infrastructure;
 
-/// <summary>
-/// Starts the real application in memory. The database is a PostgreSQL container
-/// and the clock is controlled by the test.
-/// </summary>
 public sealed class ParkingApiFactory(string connectionString, TimeProvider clock, int capacity)
     : WebApplicationFactory<Program>
 {

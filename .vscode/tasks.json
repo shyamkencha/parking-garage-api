@@ -15,6 +15,25 @@
       "problemMatcher": "$msCompile"
     },
     {
+      "label": "build-web",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/src/ParkingGarage.Web/ParkingGarage.Web.csproj",
+        "/property:GenerateFullPaths=true",
+        "/consoleloggerparameters:NoSummary"
+      ],
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build-all",
+      "dependsOn": [ "build", "build-web" ],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
       "label": "database",
       "type": "shell",
       "command": "docker compose up -d --wait db",
@@ -24,6 +43,12 @@
     {
       "label": "database-and-build",
       "dependsOn": [ "database", "build" ],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "database-and-build-all",
+      "dependsOn": [ "database", "build", "build-web" ],
       "dependsOrder": "sequence",
       "problemMatcher": []
     }

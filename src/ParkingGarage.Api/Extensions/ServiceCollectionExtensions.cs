@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Options;
 using ParkingGarage.Api.ErrorHandling;
+using ParkingGarage.Api.Health;
 using ParkingGarage.Application.Configuration;
 using ParkingGarage.Domain;
 
@@ -20,6 +21,24 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    public static IServiceCollection AddStayHistoryOptions(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<IValidateOptions<StayHistoryOptions>, StayHistoryOptionsValidator>();
+        services.AddOptions<StayHistoryOptions>()
+            .Bind(configuration.GetSection(StayHistoryOptions.SectionName))
+            .ValidateOnStart();
+
+        return services;
+    }
+
+    public static IServiceCollection AddApiHealthChecks(this IServiceCollection services)
+    {
+        services.AddHealthChecks()
+            .AddCheck<DatabaseHealthCheck>("database", failureStatus: null, tags: null, timeout: TimeSpan.FromSeconds(3));
+
+        return services;
+    }
+
     public static IServiceCollection AddErrorHandling(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IValidateOptions<ErrorCatalogOptions>, ErrorCatalogValidator>();
@@ -28,7 +47,6 @@ public static class ServiceCollectionExtensions
             .ValidateOnStart();
         services.AddSingleton<IErrorCatalog, ErrorCatalog>();
 
-        // Invalid request bodies get the same error response as every other error.
         services.Configure<ApiBehaviorOptions>(options =>
             options.InvalidModelStateResponseFactory = context =>
             {

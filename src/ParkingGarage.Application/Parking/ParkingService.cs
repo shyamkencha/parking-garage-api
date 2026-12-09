@@ -60,7 +60,6 @@ public sealed class ParkingService(
             throw new VehicleNotInsideException(plate);
         }
 
-        // Never let a clock adjustment produce a negative parking time.
         var leftAt = timeProvider.GetUtcNow();
         if (leftAt < stay.EnteredAt)
         {

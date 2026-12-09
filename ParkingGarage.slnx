@@ -4,9 +4,11 @@
     <Project Path="src/ParkingGarage.Application/ParkingGarage.Application.csproj" />
     <Project Path="src/ParkingGarage.Infrastructure/ParkingGarage.Infrastructure.csproj" />
     <Project Path="src/ParkingGarage.Api/ParkingGarage.Api.csproj" />
+    <Project Path="src/ParkingGarage.Web/ParkingGarage.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ParkingGarage.UnitTests/ParkingGarage.UnitTests.csproj" />
     <Project Path="tests/ParkingGarage.IntegrationTests/ParkingGarage.IntegrationTests.csproj" />
+    <Project Path="tests/ParkingGarage.Web.Tests/ParkingGarage.Web.Tests.csproj" />
   </Folder>
 </Solution>

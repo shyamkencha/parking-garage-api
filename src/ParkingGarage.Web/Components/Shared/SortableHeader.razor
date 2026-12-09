@@ -1,0 +1,30 @@
+<th aria-sort="@AriaSort">
+    <button type="button" class="sort" @onclick="() => OnSort.InvokeAsync(Field)">@Title<span class="arrow" aria-hidden="true">@Arrow</span></button>
+</th>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public StaySortField Field { get; set; }
+
+    [Parameter]
+    public StaySortField Current { get; set; }
+
+    [Parameter]
+    public SortDirection Direction { get; set; }
+
+    [Parameter]
+    public EventCallback<StaySortField> OnSort { get; set; }
+
+    private bool IsCurrent => Field == Current;
+
+    private string AriaSort => !IsCurrent
+        ? "none"
+        : Direction == SortDirection.Ascending ? "ascending" : "descending";
+
+    private string Arrow => !IsCurrent
+        ? string.Empty
+        : Direction == SortDirection.Ascending ? " ▲" : " ▼";
+}

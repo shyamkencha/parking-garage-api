@@ -9,10 +9,6 @@ using ParkingGarage.Domain;
 
 namespace ParkingGarage.UnitTests.Application;
 
-/// <summary>
-/// Creates a <see cref="ParkingService"/> with mocked ports and a controllable clock.
-/// xUnit creates a new instance per test, so every test starts with fresh mocks.
-/// </summary>
 public abstract class ParkingServiceTestBase
 {
     protected const int Capacity = 3;

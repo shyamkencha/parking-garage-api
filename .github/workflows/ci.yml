@@ -24,6 +24,9 @@ jobs:
       - name: Unit tests
         run: dotnet test tests/ParkingGarage.UnitTests --configuration Release --no-build
 
+      - name: Web tests
+        run: dotnet test tests/ParkingGarage.Web.Tests --configuration Release --no-build
+
       # The runner has Docker, so Testcontainers can start PostgreSQL.
       - name: Integration tests
         run: dotnet test tests/ParkingGarage.IntegrationTests --configuration Release --no-build
@@ -33,5 +36,7 @@ jobs:
     needs: build-and-test
     steps:
       - uses: actions/checkout@v4
-      - name: Build image
+      - name: Build API image
         run: docker build --tag parking-garage-api:ci .
+      - name: Build Web image
+        run: docker build --tag parking-garage-web:ci --file src/ParkingGarage.Web/Dockerfile .

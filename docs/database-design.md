@@ -28,6 +28,7 @@ erDiagram
 | Name                                  | Definition                                                      | Purpose                                                                                                          |
 |---------------------------------------|-----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------|
 | `pk_parking_stays`                    | primary key on `id`                                             |                                                                                                                  |
+| `ix_parking_stays_entered_at` | index on `entered_at` | Serves `GET /stays`, which lists the newest stays first and filters by entry time. PostgreSQL reads it backwards for the descending order. |
 | `ux_parking_stays_open_license_plate` | unique index on `license_plate` where `left_at IS NULL`         | The same plate cannot be inside twice, even under concurrent requests. Also serves the "who is inside" queries.  |
 | `ck_parking_stays_left_after_entered` | check `left_at IS NULL OR left_at >= entered_at`                | A car cannot leave before it entered.                                                                            |
 

@@ -3,11 +3,6 @@ using ParkingGarage.Domain.Exceptions;
 
 namespace ParkingGarage.Api.ErrorHandling;
 
-/// <summary>
-/// Catches every exception of the request pipeline and answers with an <see cref="Contracts.ErrorResponse"/>.
-/// Rule violations are expected and logged as information. Anything else is a bug and logged as an error,
-/// the client only receives the generic internal server error.
-/// </summary>
 public sealed class ExceptionHandlingMiddleware(
     RequestDelegate next,
     IErrorCatalog errorCatalog,
@@ -21,7 +16,6 @@ public sealed class ExceptionHandlingMiddleware(
         }
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
-            // The client went away, nobody is waiting for a response.
         }
         catch (Exception exception) when (!context.Response.HasStarted)
         {

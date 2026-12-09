@@ -6,10 +6,6 @@ using Testcontainers.PostgreSql;
 
 namespace ParkingGarage.IntegrationTests.Infrastructure;
 
-/// <summary>
-/// One PostgreSQL container and one running application for all integration tests.
-/// Docker must be running.
-/// </summary>
 public sealed class ParkingApiFixture : IAsyncLifetime
 {
     public const int Capacity = 3;
@@ -32,7 +28,6 @@ public sealed class ParkingApiFixture : IAsyncLifetime
         await postgres.DisposeAsync();
     }
 
-    /// <summary>Removes all stays, so every test starts with an empty garage.</summary>
     public async Task ResetDatabaseAsync()
     {
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -41,7 +36,6 @@ public sealed class ParkingApiFixture : IAsyncLifetime
         await db.Database.ExecuteSqlRawAsync("TRUNCATE TABLE parking_stays");
     }
 
-    /// <summary>Runs a query against the database the application uses.</summary>
     public async Task<T> QueryDatabaseAsync<T>(Func<ParkingDbContext, Task<T>> query)
     {
         await using var scope = Factory.Services.CreateAsyncScope();

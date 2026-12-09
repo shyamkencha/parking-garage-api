@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parking Garage Architecture</title>
+<style>
+/* layout: sticky tab bar over a 1120px column; each tab is a figure plus an explainer panel */
+:root{--bg:#f5f6f8;--surface:#fff;--ink:#17202a;--muted:#586675;--line:#d6dce4;--accent:#1c5ccc;--err:#b93a2a;--web:#2c8a58;--api:#1c5ccc;--app:#0b8587;--dom:#a76a0c;--infra:#7447c0;--db:#475569;--mono:ui-monospace,Consolas,monospace;--sans:system-ui,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e141b;--surface:#161e28;--ink:#e5eaf0;--muted:#98a6b5;--line:#2a3643;--accent:#6fa3ff;--err:#ff8f7d;--web:#5ccf92;--api:#6fa3ff;--app:#4cc8c9;--dom:#e9b04c;--infra:#b698f0;--db:#9aa8b8}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e141b;--surface:#161e28;--ink:#e5eaf0;--muted:#98a6b5;--line:#2a3643;--accent:#6fa3ff;--err:#ff8f7d;--web:#5ccf92;--api:#6fa3ff;--app:#4cc8c9;--dom:#e9b04c;--infra:#b698f0;--db:#9aa8b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+h1,h2,h3{text-wrap:balance;line-height:1.25;margin:0}
+code,.mono{font-family:var(--mono);font-size:.92em}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.top .wrap{padding-top:28px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.top h1{font-size:clamp(1.5rem,3.4vw,2.15rem);margin:10px 0 8px;font-weight:600}
+.lede{max-width:68ch;color:var(--muted);margin:0 0 22px}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 16px;cursor:pointer;color:var(--muted);font-weight:500;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+main.wrap{padding-top:28px;padding-bottom:64px}
+.tab[hidden]{display:none}
+.tab>h2{font-size:1.3rem;margin-bottom:6px}
+.sub{color:var(--muted);max-width:75ch;margin:0 0 20px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Parking Garage API: architecture</h1>
+    <p class="lede">Quick tour of the solution: the layers, what happens on each request, what we use and how to run it.</p>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-architecture" aria-controls="architecture" aria-selected="true" data-tab="architecture">Architecture</button>
+      <button role="tab" id="tab-flows" aria-controls="flows" aria-selected="false" data-tab="flows">Request flows</button>
+      <button role="tab" id="tab-tech" aria-controls="tech" aria-selected="false" data-tab="tech">Tech and decisions</button>
+      <button role="tab" id="tab-run" aria-controls="run" aria-selected="false" data-tab="run">Run and test</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="tab" id="architecture" role="tabpanel" aria-labelledby="tab-architecture">
+<style>
+.explorer{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:20px;align-items:start}
+@media (max-width:920px){.explorer{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+figure{margin:0}
+.scroll{overflow-x:auto}
+.arch{display:block;width:100%;min-width:640px;height:auto}
+.arch text{font-family:var(--sans);fill:currentColor}
+.arch .node{cursor:pointer}
+.arch .node rect{fill:color-mix(in srgb,var(--c) 9%,var(--surface));stroke:var(--c);stroke-width:1.5;transition:stroke-width .12s,fill .12s}
+.arch .node:hover rect{fill:color-mix(in srgb,var(--c) 16%,var(--surface))}
+.arch .node[aria-pressed="true"] rect{stroke-width:3.5;fill:color-mix(in srgb,var(--c) 20%,var(--surface))}
+.arch .t1{font-size:14px;font-weight:600}
+.arch .t2{font-size:11px;fill:var(--muted);font-family:var(--mono)}
+.arch .edge{stroke:currentColor;stroke-width:1.5;fill:none}
+.arch .edge.dash{stroke-dasharray:5 4;opacity:.75}
+.arch .edge.net{stroke-width:3}
+.arch .lbl{font-size:11px;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.arch .core{fill:none;stroke:var(--muted);stroke-dasharray:3 5;stroke-width:1.2}
+.arch .corelbl{font-size:11px;fill:var(--muted);text-anchor:end}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin:12px 2px 0;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend svg{width:34px;height:10px}
+.rule{margin:14px 0 0;padding:12px 14px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));border:1px solid var(--line);border-radius:8px;font-size:14px}
+.panel h3{font-size:1.15rem;margin:0 0 2px}
+.panel .proj{font:12px var(--mono);color:var(--muted);margin-bottom:10px}
+.panel h4{margin:16px 0 6px;font:600 12px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.panel p{margin:0}
+.panel ul{margin:0;padding-left:18px}
+.panel li{margin:4px 0}
+.files{list-style:none;padding:0!important}
+.files li{display:grid;gap:0;margin:7px 0;padding-left:10px;border-left:3px solid var(--line)}
+.files code{font-weight:500}
+.files span{color:var(--muted);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:12px var(--mono);padding:3px 8px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.accent-bar{height:4px;border-radius:4px;background:var(--c,var(--accent));margin:-4px 0 14px}
+</style>
+<h2>Layers</h2>
+<p class="sub">Dependencies point inward. Domain knows nothing about HTTP or the database, Application only defines interfaces for what it needs, Infrastructure implements them. Click a box for details.</p>
+<div class="explorer">
+  <div>
+    <figure class="card">
+      <div class="scroll">
+      <svg class="arch" viewBox="0 0 900 450" role="img" aria-label="Architecture map. The browser talks to the Blazor web app over SignalR. The web app calls the API over HTTP. The API calls the Application layer and registers the Infrastructure layer. Infrastructure implements the ports defined by the Application layer and talks to PostgreSQL. The Application layer uses the Domain.">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+
+        <rect class="core" x="488" y="158" width="404" height="256" rx="14"/>
+        <text class="corelbl" x="892" y="432">core: no EF Core, no ASP.NET Core</text>
+
+        <path class="edge" marker-end="url(#ah)" d="M170 65H228"/><text class="lbl" x="199" y="56" text-anchor="middle">SignalR</text>
+        <path class="edge net" marker-end="url(#ah)" d="M400 65H498"/><text class="lbl" x="449" y="55" text-anchor="middle">HTTP / JSON</text>
+        <path class="edge" marker-end="url(#ah)" d="M690 100V168"/><text class="lbl" x="700" y="138">calls use cases</text>
+        <path class="edge" marker-end="url(#ah)" d="M690 250V318"/><text class="lbl" x="700" y="289">uses the rules</text>
+        <path class="edge" marker-end="url(#ah)" d="M400 210H498"/><text class="lbl" x="449" y="199" text-anchor="middle">implements ports</text>
+        <path class="edge" marker-end="url(#ah)" d="M315 250V318"/><text class="lbl" x="325" y="289">SQL via Npgsql</text>
+        <path class="edge dash" marker-end="url(#ah)" d="M540 100L392 168"/><text class="lbl" x="452" y="146" text-anchor="middle">registers (DI)</text>
+
+        <g class="node" data-node="browser" role="button" tabindex="0" aria-pressed="false" style="--c:var(--muted)">
+          <rect x="20" y="30" width="150" height="70" rx="10"/>
+          <text class="t1" x="36" y="60">Browser</text><text class="t2" x="36" y="80">the person</text>
+        </g>
+        <g class="node" data-node="web" role="button" tabindex="0" aria-pressed="false" style="--c:var(--web)">
+          <rect x="230" y="30" width="170" height="70" rx="10"/>
+          <text class="t1" x="246" y="60">Web page</text><text class="t2" x="246" y="80">ParkingGarage.Web</text>
+        </g>
+        <g class="node" data-node="api" role="button" tabindex="0" aria-pressed="true" style="--c:var(--api)">
+          <rect x="500" y="30" width="380" height="70" rx="10"/>
+          <text class="t1" x="518" y="60">API</text><text class="t2" x="518" y="80">ParkingGarage.Api</text>
+        </g>
+        <g class="node" data-node="infrastructure" role="button" tabindex="0" aria-pressed="false" style="--c:var(--infra)">
+          <rect x="230" y="170" width="170" height="80" rx="10"/>
+          <text class="t1" x="246" y="202">Infrastructure</text><text class="t2" x="246" y="222">ParkingGarage.</text><text class="t2" x="246" y="237">Infrastructure</text>
+        </g>
+        <g class="node" data-node="application" role="button" tabindex="0" aria-pressed="false" style="--c:var(--app)">
+          <rect x="500" y="170" width="380" height="80" rx="10"/>
+          <text class="t1" x="518" y="202">Application</text><text class="t2" x="518" y="222">ParkingGarage.Application</text>
+        </g>
+        <g class="node" data-node="db" role="button" tabindex="0" aria-pressed="false" style="--c:var(--db)">
+          <rect x="230" y="320" width="170" height="80" rx="10"/>
+          <text class="t1" x="246" y="352">PostgreSQL</text><text class="t2" x="246" y="372">table parking_stays</text>
+        </g>
+        <g class="node" data-node="domain" role="button" tabindex="0" aria-pressed="false" style="--c:var(--dom)">
+          <rect x="500" y="320" width="380" height="80" rx="10"/>
+          <text class="t1" x="518" y="352">Domain</text><text class="t2" x="518" y="372">ParkingGarage.Domain</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption class="legend">
+        <span><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M0 5H33" stroke="currentColor" stroke-width="1.5"/></svg>compile-time dependency, points to what is used</span>
+        <span><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M0 5H33" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4"/></svg>wired up at startup</span>
+        <span><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M0 5H33" stroke="currentColor" stroke-width="3"/></svg>network call</span>
+      </figcaption>
+    </figure>
+    <p class="rule"><strong>Project references:</strong> <code>Api</code> to <code>Application</code> and <code>Infrastructure</code>; <code>Infrastructure</code> to <code>Application</code>; <code>Application</code> to <code>Domain</code>. <code>Web</code> references none of them and only speaks HTTP.</p>
+  </div>
+  <aside class="card panel" id="panel" aria-live="polite"></aside>
+</div>
+</section>
+
+<section class="tab" id="flows" role="tabpanel" aria-labelledby="tab-flows" hidden>
+<style>
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.seg button{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:8px;cursor:pointer;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.seq{display:block;width:100%;height:auto}
+.seq text{font-family:var(--sans);fill:currentColor}
+.seq .life{stroke:var(--line);stroke-dasharray:4 5;stroke-width:1.2}
+.seq .head rect{fill:var(--surface);stroke:var(--line);stroke-width:1.2}
+.seq .h1{font-size:12.5px;font-weight:600;text-anchor:middle}
+.seq .h2{font-size:10px;font-family:var(--mono);fill:var(--muted);text-anchor:middle}
+.seq .band{fill:color-mix(in srgb,var(--accent) 12%,transparent);opacity:0}
+.seq .step{cursor:pointer}
+.seq .step[aria-current="step"] .band{opacity:1}
+.seq .step:hover .band{opacity:.7}
+.seq .ln{stroke:currentColor;stroke-width:1.6;fill:none}
+.seq .ret .ln{stroke-dasharray:6 4}
+.seq .errp{color:var(--err)}
+.seq .ml{font-size:11.5px;font-family:var(--mono)}
+.seq .num circle{fill:var(--muted)}
+.seq .step[aria-current="step"] .num circle{fill:var(--accent)}
+.seq .num text{fill:var(--bg);font-size:10px;font-weight:600;text-anchor:middle}
+.seq .step[aria-current="step"] .ln{stroke-width:2.6}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0}
+.ctrl button{border:1px solid var(--line);background:var(--surface);padding:6px 14px;border-radius:8px;cursor:pointer}
+.ctrl button:hover{border-color:var(--accent)}
+.ctrl .count{margin-left:auto;color:var(--muted);font:13px var(--mono)}
+.detail{margin-top:16px}
+.detail h3{font-size:1.1rem;margin:0 0 6px}
+.detail p{margin:0 0 10px;max-width:80ch}
+.detail .where{font:12.5px var(--mono);color:var(--muted)}
+.fails{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.fail{font:12.5px var(--mono);padding:3px 9px;border-radius:6px;border:1px solid color-mix(in srgb,var(--err) 45%,var(--line));color:var(--err);background:color-mix(in srgb,var(--err) 7%,var(--surface))}
+.note{margin-top:14px;font-size:14px;color:var(--muted)}
+</style>
+<h2>Request flows</h2>
+<p class="sub">Pick a flow and step through it (click an arrow or use the arrow keys). Dashed arrows are return values, red is the error path.</p>
+<div class="seg" role="group" aria-label="Flow" id="flowPicker"></div>
+<figure class="card" id="seqCard">
+  <div class="scroll"><svg class="seq" id="seq" role="img" aria-label="Sequence diagram"></svg></div>
+  <div class="ctrl" id="ctrl">
+    <button type="button" id="prev">Previous</button>
+    <button type="button" id="next">Next</button>
+    <button type="button" id="play" aria-pressed="false">Play</button>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+</figure>
+<p class="note" id="flowNote"></p>
+</section>
+
+<section class="tab" id="tech" role="tabpanel" aria-labelledby="tab-tech" hidden>
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.tcard{border-left:4px solid var(--c,var(--accent))}
+.tcard h3{font-size:1rem;margin:0 0 4px}
+.tcard p{margin:0;font-size:14px;color:var(--muted)}
+.tcard .where{margin-top:8px;font:12px var(--mono);color:var(--ink)}
+.sect{margin:34px 0 12px;font-size:1.15rem}
+.dec{display:grid;gap:12px}
+.dec details{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0}
+.dec summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:baseline}
+.dec summary::before{content:"+";font:600 16px var(--mono);color:var(--accent);width:14px}
+.dec details[open] summary::before{content:"\2212"}
+.dec .body{padding:0 18px 16px 42px;max-width:80ch}
+.dec .body p{margin:0 0 10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.two{grid-template-columns:1fr}}
+</style>
+<h2>Tech stack</h2>
+<p class="sub">What we use and where it lives.</p>
+<div class="grid" id="techGrid"></div>
+
+<h2 class="sect">Decisions</h2>
+<div class="dec" id="decisions"></div>
+
+<h2 class="sect">Data model</h2>
+<div class="two">
+  <div class="tablewrap">
+    <table>
+      <caption class="eyebrow" style="text-align:left;padding:12px 12px 0">Table parking_stays</caption>
+      <thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>id</code></td><td><code>uuid</code></td><td>Primary key, generated in code (version 7)</td></tr>
+        <tr><td><code>license_plate</code></td><td><code>varchar(12)</code></td><td>Normalized plate</td></tr>
+        <tr><td><code>entered_at</code></td><td><code>timestamptz</code></td><td>UTC</td></tr>
+        <tr><td><code>left_at</code></td><td><code>timestamptz</code>, null</td><td>Empty while the car is inside</td></tr>
+        <tr><td><code>fee</code></td><td><code>numeric(10,2)</code>, null</td><td>Stored at exit, so tariff changes never rewrite history</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <caption class="eyebrow" style="text-align:left;padding:12px 12px 0">Indexes and constraints</caption>
+      <thead><tr><th>Name</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>ux_parking_stays_open_license_plate</code></td><td>Unique on plate where <code>left_at IS NULL</code>: a plate can be inside only once</td></tr>
+        <tr><td><code>ix_parking_stays_entered_at</code></td><td>Newest-first history and date filters</td></tr>
+        <tr><td><code>ck_parking_stays_left_after_entered</code></td><td>A car cannot leave before it entered</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</section>
+
+<section class="tab" id="run" role="tabpanel" aria-labelledby="tab-run" hidden>
+<style>
+.cmds{display:grid;gap:14px}
+.cmd{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.cmd h3{font-size:1rem;margin:0 0 2px}
+.cmd p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.line{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:6px}
+.line code{flex:1;overflow-x:auto;white-space:pre;user-select:all}
+.line button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px}
+.line button:hover{border-color:var(--accent)}
+.ports td:first-child{font-weight:500}
+</style>
+<h2>Run and test</h2>
+<p class="sub">Docker is enough for the quick start. Debugging and tests need the .NET 10 SDK.</p>
+<div class="cmds" id="cmds"></div>
+<h2 class="sect">Addresses</h2>
+<div class="tablewrap ports">
+  <table>
+    <thead><tr><th>What</th><th>Address</th><th>Started by</th></tr></thead>
+    <tbody>
+      <tr><td>Web page</td><td><code>http://localhost:5090</code></td><td>Docker, or F5 / <code>dotnet run</code></td></tr>
+      <tr><td>API and Swagger UI</td><td><code>http://localhost:5080/swagger</code></td><td>Docker, or F5 / <code>dotnet run</code></td></tr>
+      <tr><td>Health</td><td><code>http://localhost:5080/health/ready</code></td><td>Same process as the API</td></tr>
+      <tr><td>PostgreSQL</td><td><code>localhost:5432</code>, database <code>parking_garage</code>, user <code>parking</code></td><td>Docker compose, service <code>db</code></td></tr>
+    </tbody>
+  </table>
+</div>
+</section>
+
+</main>
+
+<script>
+"use strict";
+function h(tag, attrs, kids) {
+  var e = document.createElement(tag);
+  Object.keys(attrs || {}).forEach(function (k) {
+    if (k === "text") e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]);
+  });
+  (kids || []).forEach(function (c) { e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return e;
+}
+function sv(tag, attrs, text) {
+  var e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+/* ---------- tabs ---------- */
+var TABS = ["architecture", "flows", "tech", "run"];
+function showTab() {
+  var id = (location.hash || "").slice(1);
+  if (TABS.indexOf(id) < 0) id = "architecture";
+  TABS.forEach(function (t) {
+    document.getElementById(t).hidden = (t !== id);
+    document.getElementById("tab-" + t).setAttribute("aria-selected", String(t === id));
+  });
+}
+document.querySelectorAll("[data-tab]").forEach(function (b) {
+  b.addEventListener("click", function () { location.hash = b.getAttribute("data-tab"); });
+});
+window.addEventListener("hashchange", showTab);
+showTab();
+
+/* ---------- architecture explorer ---------- */
+var NODES = {
+  browser: {
+    name: "Browser", color: "var(--muted)", project: "the person using the page",
+    role: "Blazor Server keeps one live connection (SignalR, over a WebSocket) to the web app. Clicks run on the server and the browser receives only the changes to the page.",
+    files: [],
+    tech: ["SignalR", "HTML and CSS"],
+    notes: ["The browser never calls the API itself. Only the web server does, so no CORS setup is needed.", "Developers and testers can also call the API directly through Swagger UI or curl."],
+    uses: "The Web page"
+  },
+  web: {
+    name: "Web page", color: "var(--web)", project: "src/ParkingGarage.Web",
+    role: "A Blazor Web App with interactive server rendering. One page with the occupancy, a gate to enter and exit cars, the cars inside, and a history grid with filters, sorting and paging.",
+    files: [
+      ["Components/Pages/Home.razor", "The page. Loads the status and refreshes everything after a change."],
+      ["Components/Shared/", "GatePanel, StatusPanel, CarsInsidePanel, StayHistoryPanel, SortableHeader, Pager, ApiErrorAlert."],
+      ["Client/ParkingApiClient.cs", "Typed HttpClient. Returns an ApiResult instead of throwing, so the page can show the API's own error message."],
+      ["Client/StayQueryModel.cs", "Builds the query string of GET /stays."],
+      ["Display.cs", "Shows times as UTC and fees with the currency."]
+    ],
+    tech: ["Blazor Server", "HttpClientFactory", "Options + ValidateOnStart"],
+    notes: ["It has its own copy of the response models and references no other project. The HTTP contract is the only coupling.", "ParkingApi:BaseUrl, ParkingApi:TimeoutSeconds and Ui:HistoryPageSize are configuration. The app refuses to start when they are invalid.", "Answers that arrive out of order are ignored, so a slow older request never overwrites a newer one.", "When the API is down the page shows a clear message instead of failing."],
+    uses: "The API, over HTTP and JSON"
+  },
+  api: {
+    name: "API", color: "var(--api)", project: "src/ParkingGarage.Api",
+    role: "The ASP.NET Core Web API and the composition root. It receives HTTP requests, calls the use cases and turns the results and errors into JSON. It is the only project that knows all the others.",
+    files: [
+      ["Health/", "DatabaseHealthCheck and the JSON writer for /health/live and /health/ready."],
+      ["Controllers/", "EntriesController, ExitsController, StatusController, StaysController. Thin: bind the request, call a service, map the result."],
+      ["Docs/*.xml", "Summaries, samples and response codes for Swagger. The controllers point to them with an include, so the classes stay short."],
+      ["Contracts/", "Request and response models with examples for Swagger."],
+      ["ErrorHandling/", "ExceptionHandlingMiddleware, ErrorCatalog and errorCatalog.json: one error shape with stable codes."],
+      ["Extensions/ and Program.cs", "Dependency injection, Serilog, Swagger, options validation, migrate on startup."]
+    ],
+    tech: ["ASP.NET Core controllers", "Swashbuckle (Swagger)", "Serilog", "Options pattern"],
+    notes: ["Controllers hold no business rules.", "Every failure returns the same JSON with a stable internalCode, for example 2001 when the garage is full.", "The configuration is validated at startup. A wrong tariff or a missing error code stops the app before it takes traffic.", "Swagger UI is at /swagger.", "GET /health/live and /health/ready are not in Swagger. Ready checks the database."],
+    uses: "Application, and Infrastructure (registers it)"
+  },
+  application: {
+    name: "Application", color: "var(--app)", project: "src/ParkingGarage.Application",
+    role: "The use cases, and the interfaces (ports) they need from the outside world. It does not know EF Core, PostgreSQL or HTTP.",
+    files: [
+      ["Parking/ParkingService.cs", "Enter, exit and status. Runs each change in an exclusive transaction."],
+      ["Stays/StayHistoryService.cs", "Validates a history query, applies the configured page size and runs it."],
+      ["Abstractions/", "IParkingStayRepository (writes), IParkingStayQueries (paged reads), IUnitOfWork."],
+      ["Configuration/", "GarageOptions (capacity, tariff, currency) and StayHistoryOptions, each with a validator."]
+    ],
+    tech: ["Plain C#", "Options pattern", "TimeProvider", "ILogger"],
+    notes: ["Time comes from TimeProvider, so tests can control the clock.", "Changes and reads are separate paths: ParkingService writes through the repository, the history reads through its own query port.", "The default and maximum page size are configuration, not constants."],
+    uses: "Domain"
+  },
+  domain: {
+    name: "Domain", color: "var(--dom)", project: "src/ParkingGarage.Domain",
+    role: "The rules of parking. No dependencies at all, so it is pure and easy to test.",
+    files: [
+      ["ParkingStay.cs", "The entity. Start creates a stay, Finish closes it and refuses a second finish."],
+      ["FeeCalculator.cs, ParkingTariff.cs", "A pure function from parking time to fee."],
+      ["LicensePlateFormat.cs", "Normalizes plates so 'ab-123 c' and 'AB123C' are the same car."],
+      ["ErrorCodes.cs, Exceptions/", "GarageFull, VehicleAlreadyInside, VehicleNotInside, InvalidLicensePlate, InvalidStayQuery. Each carries a numeric code."]
+    ],
+    tech: ["Plain C#", "decimal for money"],
+    notes: ["Fee: first 30 min free, then 2 EUR per started hour, max 15 EUR per 24h. All three are config.", "Domain exceptions carry a code, not an HTTP status. The API decides the status."],
+    uses: "Nothing"
+  },
+  infrastructure: {
+    name: "Infrastructure", color: "var(--infra)", project: "src/ParkingGarage.Infrastructure",
+    role: "The EF Core and PostgreSQL implementations of the ports that Application defines.",
+    files: [
+      ["Persistence/ParkingDbContext.cs, ParkingStayConfiguration.cs", "Table mapping, snake_case columns, indexes and constraints."],
+      ["Persistence/ParkingStayRepository.cs", "The write side: find an open stay, count, add."],
+      ["Persistence/ParkingStayQueries.cs", "The read side of the history: filters, a fixed list of sort fields, paging, a projection without change tracking."],
+      ["Persistence/UnitOfWork.cs", "Starts the transaction and takes the advisory lock."],
+      ["Persistence/Migrations/", "InitialCreate and AddEnteredAtIndex. Applied at startup."]
+    ],
+    tech: ["EF Core 10", "Npgsql", "PostgreSQL migrations"],
+    notes: ["The capacity limit cannot be a database constraint, so entries and exits take a transaction-level advisory lock. The partial unique index guarantees one open stay per plate.", "Sorting never uses a column name from the caller. The id is the last sort key, so no row repeats or disappears between pages."],
+    uses: "Application (the ports) and PostgreSQL"
+  },
+  db: {
+    name: "PostgreSQL", color: "var(--db)", project: "postgres:17 in Docker",
+    role: "One table, parking_stays. A car is inside while left_at is empty.",
+    files: [
+      ["ux_parking_stays_open_license_plate", "Unique per plate while left_at is null."],
+      ["ix_parking_stays_entered_at", "Serves newest-first history and date filters."],
+      ["ck_parking_stays_left_after_entered", "A car cannot leave before it entered."]
+    ],
+    tech: ["PostgreSQL 17", "timestamptz (UTC)", "numeric(10,2)", "advisory locks"],
+    notes: ["The fee is stored at exit, so changing the tariff later does not rewrite history.", "docker-compose.yml starts it with a health check, and the API waits for it."],
+    uses: "Nothing"
+  }
+};
+var panel = document.getElementById("panel");
+function renderNode(key) {
+  var n = NODES[key];
+  panel.textContent = "";
+  panel.style.setProperty("--c", n.color);
+  panel.appendChild(h("div", { "class": "accent-bar" }));
+  panel.appendChild(h("h3", { text: n.name }));
+  panel.appendChild(h("div", { "class": "proj", text: n.project }));
+  panel.appendChild(h("p", { text: n.role }));
+  if (n.files.length) {
+    panel.appendChild(h("h4", { text: "Files" }));
+    var ul = h("ul", { "class": "files" });
+    n.files.forEach(function (f) { ul.appendChild(h("li", {}, [h("code", { text: f[0] }), h("span", { text: f[1] })])); });
+    panel.appendChild(ul);
+  }
+  panel.appendChild(h("h4", { text: "Stack" }));
+  var chips = h("div", { "class": "chips" });
+  n.tech.forEach(function (t) { chips.appendChild(h("span", { "class": "chip", text: t })); });
+  panel.appendChild(chips);
+  panel.appendChild(h("h4", { text: "Notes" }));
+  var nl = h("ul");
+  n.notes.forEach(function (t) { nl.appendChild(h("li", { text: t })); });
+  panel.appendChild(nl);
+  panel.appendChild(h("h4", { text: "Uses" }));
+  panel.appendChild(h("p", { text: n.uses }));
+  document.querySelectorAll(".arch .node").forEach(function (g) {
+    g.setAttribute("aria-pressed", String(g.getAttribute("data-node") === key));
+  });
+}
+document.querySelectorAll(".arch .node").forEach(function (g) {
+  var key = g.getAttribute("data-node");
+  g.addEventListener("click", function () { renderNode(key); });
+  g.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); renderNode(key); }
+  });
+});
+renderNode("api");
+
+/* ---------- request flows ---------- */
+var CODE = {
+  v: { code: 1000, name: "ValidationError", http: 400 },
+  p: { code: 2000, name: "InvalidLicensePlate", http: 400 },
+  full: { code: 2001, name: "GarageFull", http: 409 },
+  dup: { code: 2002, name: "VehicleAlreadyInside", http: 409 },
+  out: { code: 2003, name: "VehicleNotInside", http: 404 },
+  q: { code: 2004, name: "InvalidStayQuery", http: 400 }
+};
+var ERR_STEP = {
+  k: "error",
+  title: "Errors",
+  text: "A rule violation is thrown as an exception with a numeric code. It travels up to ExceptionHandlingMiddleware, which looks the code up in errorCatalog.json and writes the same JSON shape every time: name, statusCode, internalCode, shortMessage, detailedMessage and a traceId. Rule violations are logged as information. Anything unexpected is logged as an error with its stack trace, and the client only receives code 1001 without details. The open transaction is rolled back when it is disposed.",
+  where: "ErrorHandling/ExceptionHandlingMiddleware.cs, errorCatalog.json"
+};
+var FLOWS = {
+  enter: {
+    label: "Enter a car",
+    note: "POST /entries. Everything between the lock and the commit runs while no other entry or exit can run, so two cars can never take the last space.",
+    lanes: [["client", "Client", "web page, Swagger"], ["mw", "Middleware", "exception handling"], ["ctl", "Controller", "EntriesController"], ["svc", "ParkingService", "Application"], ["uow", "UnitOfWork", "Infrastructure"], ["repo", "Repository", "Infrastructure"], ["db", "PostgreSQL", "parking_stays"]],
+    steps: [
+      { f: "client", t: "mw", l: "POST /entries", title: "Request comes in", text: "The client sends the plate as JSON, for example { \"licensePlate\": \"ab-123 c\" }. Serilog request logging and the exception middleware wrap everything that follows. A body that is missing or not valid JSON is rejected by model binding before any of our code runs.", where: "Program.cs, Contracts/LicensePlateRequest.cs", fails: [CODE.v] },
+      { f: "mw", t: "ctl", l: "next()", title: "Middleware", text: "The middleware calls the rest of the pipeline inside a try block. Whatever is thrown further down ends up here, see the red arrow at the end.", where: "ErrorHandling/ExceptionHandlingMiddleware.cs" },
+      { f: "ctl", t: "svc", l: "EnterAsync(plate)", title: "Controller", text: "The controller has no rules. It gives the plate to the service and turns the result into a response. The Swagger text for this endpoint lives in Docs/EntriesController.xml, not in the class.", where: "Controllers/EntriesController.cs" },
+      { f: "svc", t: "svc", k: "self", l: "normalize plate", title: "The plate is normalized", text: "'ab-123 c' becomes 'AB123C': spaces and hyphens are removed, letters are upper case, and 2 to 12 letters or digits remain. Anything else throws before the database is touched.", where: "Domain/LicensePlateFormat.cs", fails: [CODE.p] },
+      { f: "svc", t: "uow", l: "begin exclusive tx", title: "An exclusive transaction starts", text: "All entries and exits run one at a time. The unit of work opens a transaction and takes a lock, so the checks below and the insert cannot race with another request.", where: "Infrastructure/Persistence/UnitOfWork.cs" },
+      { f: "uow", t: "db", l: "BEGIN + lock", title: "The lock is taken in PostgreSQL", text: "SELECT pg_advisory_xact_lock(...). It is released automatically when the transaction commits or rolls back, even if the app crashes.", where: "UnitOfWork.cs" },
+      { f: "svc", t: "repo", l: "find, count", title: "Two checks", text: "First: is this plate already inside? A stay without left_at is an open stay. Second: how many cars are inside? When the count has reached Garage:Capacity, which is configuration, the car is refused. The partial unique index on the plate is a second line of defence for the first check.", where: "Infrastructure/Persistence/ParkingStayRepository.cs", fails: [CODE.dup, CODE.full] },
+      { f: "repo", t: "db", l: "2 SELECTs", title: "The queries", text: "One query looks for an open stay of this plate, one counts the open stays. Both see a consistent state because the lock is held.", where: "ParkingStayRepository.cs" },
+      { f: "svc", t: "svc", k: "self", l: "Start(plate, now)", title: "The stay is created", text: "ParkingStay.Start takes the time from TimeProvider as UTC and creates a version 7 id. The repository only tracks the new stay, nothing is written yet.", where: "Domain/ParkingStay.cs" },
+      { f: "svc", t: "uow", l: "save + commit", title: "Save and commit", text: "SaveChanges writes the stay and Commit ends the transaction.", where: "UnitOfWork.cs" },
+      { f: "uow", t: "db", l: "INSERT, COMMIT", title: "The row is stored", text: "The INSERT and the COMMIT. The lock is released and the next request can go.", where: "parking_stays" },
+      { f: "svc", t: "ctl", k: "ret", l: "EntryResult", title: "Result", text: "The service returns a plain result object. It knows nothing about HTTP.", where: "Application/Parking/EntryResult.cs" },
+      { f: "ctl", t: "client", k: "ret", l: "201 Created", title: "Response", text: "The controller maps the result to the response model: { licensePlate, enteredAt }. Times are returned in UTC with a Z.", where: "Mapping/ParkingMappings.cs" },
+      ERR_STEP_FOR("client")
+    ]
+  },
+  exit: {
+    label: "Exit a car",
+    note: "POST /exits. The fee is calculated in the Domain from the parking time alone. It does not touch the database or the clock.",
+    lanes: [["client", "Client", "web page, Swagger"], ["mw", "Middleware", "exception handling"], ["ctl", "Controller", "ExitsController"], ["svc", "ParkingService", "Application"], ["fee", "FeeCalculator", "Domain"], ["uow", "UnitOfWork", "Infrastructure"], ["repo", "Repository", "Infrastructure"], ["db", "PostgreSQL", "parking_stays"]],
+    steps: [
+      { f: "client", t: "mw", l: "POST /exits", title: "Request comes in", text: "Same entry as before: the plate as JSON, wrapped by request logging and the exception middleware.", where: "Program.cs", fails: [CODE.v] },
+      { f: "mw", t: "ctl", l: "next()", title: "Middleware", text: "Errors thrown below are caught here.", where: "ExceptionHandlingMiddleware.cs" },
+      { f: "ctl", t: "svc", l: "ExitAsync(plate)", title: "Controller", text: "The controller only hands over the plate.", where: "Controllers/ExitsController.cs" },
+      { f: "svc", t: "svc", k: "self", l: "normalize plate", title: "The plate is normalized", text: "The same normalization as on entry, so 'ab-123 c' finds 'AB123C'.", where: "Domain/LicensePlateFormat.cs", fails: [CODE.p] },
+      { f: "svc", t: "uow", l: "begin exclusive tx", title: "An exclusive transaction starts", text: "Exits take the same lock as entries, so two exits of the same car cannot both succeed.", where: "UnitOfWork.cs" },
+      { f: "uow", t: "db", l: "BEGIN + lock", title: "The lock is taken", text: "pg_advisory_xact_lock, released at commit or rollback.", where: "UnitOfWork.cs" },
+      { f: "svc", t: "repo", l: "FindOpenAsync", title: "Is the car inside?", text: "Looks for the open stay of this plate. If there is none, the exit is refused.", where: "ParkingStayRepository.cs", fails: [CODE.out] },
+      { f: "repo", t: "db", l: "SELECT open stay", title: "The query", text: "A stay with the plate and left_at IS NULL. The partial unique index serves this lookup.", where: "parking_stays" },
+      { f: "svc", t: "svc", k: "self", l: "leftAt = now", title: "The exit time", text: "The time comes from TimeProvider. If the clock is ever behind the entry time, it is raised to the entry time so the parking time is never negative.", where: "Application/Parking/ParkingService.cs" },
+      { f: "svc", t: "fee", l: "Calculate(parked)", title: "The fee is calculated", text: "Pure Domain logic. The first 30 minutes are free, once. After that every started hour costs 2 euro. The cap of 15 euro applies per period of 24 hours, counted from entry. 61 minutes costs 2 euro, 91 minutes costs 4 euro, 25 hours costs 17 euro.", where: "Domain/FeeCalculator.cs" },
+      { f: "fee", t: "svc", k: "ret", l: "fee", title: "The fee comes back", text: "A decimal. Money is decimal in C# and numeric(10,2) in PostgreSQL, never a floating point number.", where: "FeeCalculator.cs" },
+      { f: "svc", t: "svc", k: "self", l: "Finish(leftAt, fee)", title: "The stay is closed", text: "ParkingStay.Finish sets the exit time and the fee. It refuses a second finish and a negative fee.", where: "Domain/ParkingStay.cs" },
+      { f: "svc", t: "uow", l: "save + commit", title: "Save and commit", text: "SaveChanges writes the change and Commit ends the transaction.", where: "UnitOfWork.cs" },
+      { f: "uow", t: "db", l: "UPDATE, COMMIT", title: "The row is updated", text: "The UPDATE and the COMMIT. The fee is stored with the stay, so a later change of the tariff does not alter it.", where: "parking_stays" },
+      { f: "svc", t: "ctl", k: "ret", l: "ExitResult", title: "Result", text: "Plate, times, parking time, fee and currency.", where: "Application/Parking/ExitResult.cs" },
+      { f: "ctl", t: "client", k: "ret", l: "200 OK", title: "Response", text: "{ licensePlate, enteredAt, leftAt, parkingTime, fee, currency }. The parking time is formatted as hh:mm:ss.", where: "Mapping/ParkingMappings.cs" },
+      ERR_STEP_FOR("client")
+    ]
+  },
+  history: {
+    label: "Browse the history",
+    note: "GET /stays. A read-only path: no lock and no transaction. It is built to be safe with a lot of data: the page size is capped and the sorting is limited to a fixed list.",
+    lanes: [["client", "Client", "web page, Swagger"], ["mw", "Middleware", "exception handling"], ["ctl", "Controller", "StaysController"], ["svc", "StayHistoryService", "Application"], ["qry", "ParkingStayQueries", "Infrastructure"], ["db", "PostgreSQL", "parking_stays"]],
+    steps: [
+      { f: "client", t: "mw", l: "GET /stays?...", title: "Request comes in", text: "All parameters are optional: page, pageSize, licensePlate, status (All, Inside, Left), from, to, sortBy and sortDirection. Example: /stays?status=Left&sortBy=Fee&sortDirection=Descending&page=2&pageSize=25.", where: "Contracts/StayHistoryRequest.cs" },
+      { f: "mw", t: "ctl", l: "next()", title: "Query binding", text: "ASP.NET Core reads the query string into a request object. A value that cannot be read, such as page=abc or status=Nope, is rejected here.", where: "Controllers/StaysController.cs", fails: [CODE.v] },
+      { f: "ctl", t: "svc", l: "SearchAsync(query)", title: "Controller", text: "The request is copied into an application query object and handed to the service.", where: "StaysController.cs" },
+      { f: "svc", t: "svc", k: "self", l: "validate, defaults", title: "Validation and limits", text: "Page must be 1 or more. The page size defaults to StayHistoryOptions.DefaultPageSize and may not exceed MaxPageSize, both configuration. 'from' may not be after 'to'. The plate filter ignores case, spaces and hyphens. A request that is too large is refused here, before any database work.", where: "Application/Stays/StayHistoryService.cs", fails: [CODE.q] },
+      { f: "svc", t: "qry", l: "SearchAsync(criteria)", title: "The query port", text: "The service uses the IParkingStayQueries interface. Infrastructure implements it with EF Core. The service never sees SQL.", where: "Application/Abstractions/IParkingStayQueries.cs" },
+      { f: "qry", t: "db", l: "SELECT count(*)", title: "How many rows match", text: "Every request counts the matching rows, so the response can carry totalCount and totalPages for the pager. This is the price of page numbers.", where: "Infrastructure/Persistence/ParkingStayQueries.cs" },
+      { f: "qry", t: "db", l: "SELECT one page", title: "The page itself", text: "Filters, then ORDER BY the chosen field with the id as the last key, then OFFSET and LIMIT. Only the needed columns are read and nothing is tracked. When the page is beyond the last row, this query is skipped and an empty list is returned.", where: "ParkingStayQueries.cs" },
+      { f: "qry", t: "svc", k: "ret", l: "rows + total", title: "Rows and the total", text: "A page of rows and the number of matches.", where: "Application/Stays/StaySearchResult.cs" },
+      { f: "svc", t: "ctl", k: "ret", l: "StayHistoryPage", title: "The page object", text: "The service adds the page number, the page size and the currency.", where: "Application/Stays/StayHistoryPage.cs" },
+      { f: "ctl", t: "client", k: "ret", l: "200 OK", title: "Response", text: "{ items, page, pageSize, totalCount, totalPages, currency }. A page after the last one returns an empty list, not an error. Times are UTC.", where: "Mapping/ParkingMappings.cs" },
+      ERR_STEP_FOR("client")
+    ]
+  },
+  health: {
+    label: "Health check",
+    note: "GET /health/ready. /health/live exists too and runs no checks, it only says the process is up.",
+    lanes: [["circ", "HealthBanner", "web page"], ["cli", "ParkingApiClient", "typed HttpClient"], ["hc", "Health endpoint", "API"], ["chk", "DatabaseHealthCheck", "API"], ["db", "PostgreSQL", "parking_stays"]],
+    steps: [
+      { f: "circ", t: "cli", l: "GetHealthAsync()", title: "Timer", text: "HealthBanner checks once when the page opens and then every Ui:HealthCheckIntervalSeconds. Check now does the same on demand.", where: "Components/Shared/HealthBanner.razor" },
+      { f: "cli", t: "hc", l: "GET /health/ready", title: "Request", text: "Plain HTTP request. The client has the normal timeout from ParkingApi:TimeoutSeconds.", where: "Client/ParkingApiClient.cs" },
+      { f: "hc", t: "chk", l: "run checks", title: "Checks run", text: "Every registered check runs with a 3 second limit. Today there is one, the database.", where: "Extensions/ServiceCollectionExtensions.cs" },
+      { f: "chk", t: "db", l: "CanConnectAsync", title: "Database", text: "Opens a connection and closes it. It does not read any table.", where: "Health/DatabaseHealthCheck.cs" },
+      { f: "db", t: "chk", k: "ret", l: "yes / no", title: "Answer", text: "A failure or a timeout gives Unhealthy.", where: "Health/DatabaseHealthCheck.cs" },
+      { f: "hc", t: "cli", k: "ret", l: "200 or 503 + JSON", title: "Response", text: "200 when healthy, 503 when not. The body lists the checks with status and description, so the page can show which one failed.", where: "Health/HealthResponseWriter.cs" },
+      { f: "cli", t: "circ", k: "ret", l: "HealthModel", title: "Client", text: "A 503 is an answer, not an error. A stopped API, a timeout or a body that is not JSON become the status Unreachable.", where: "Client/ParkingApiClient.cs" },
+      { f: "circ", t: "circ", k: "self", l: "state changed?", title: "Page reacts", text: "Only a change healthy or not healthy tells Home. Home disables the gate and hides the old error while the API is down. When it comes back, Home reloads the status and the history by itself.", where: "Components/Pages/Home.razor" }
+    ]
+  },
+  web: {
+    label: "From the web page",
+    note: "What one click on Enter does, end to end. The page calls the API with the same HTTP requests as any other client.",
+    lanes: [["user", "Browser", "the person"], ["circ", "Blazor circuit", "GatePanel, Home"], ["cli", "ParkingApiClient", "typed HttpClient"], ["api", "API", "port 5080"]],
+    steps: [
+      { f: "user", t: "circ", l: "click Enter", title: "A click travels over SignalR", text: "The browser sends the event over the open SignalR connection. The component code runs on the server.", where: "Components/Shared/GatePanel.razor" },
+      { f: "circ", t: "cli", l: "EnterAsync(plate)", title: "The component calls the client", text: "GatePanel disables its buttons while the call runs, then calls the typed client.", where: "GatePanel.razor" },
+      { f: "cli", t: "api", l: "POST /entries", title: "An ordinary HTTP request", text: "ParkingApiClient sends JSON to the address in ParkingApi:BaseUrl, with the timeout from ParkingApi:TimeoutSeconds. From here on it is the flow 'Enter a car'.", where: "Client/ParkingApiClient.cs" },
+      { f: "api", t: "cli", k: "ret", l: "201 or error body", title: "The API answers", text: "Either the entry, or the error JSON with its internalCode.", where: "API" },
+      { f: "cli", t: "circ", k: "ret", l: "ApiResult", title: "Failures are values, not exceptions", text: "The client returns an ApiResult that holds either the value or the error of the API. A stopped API or a timeout becomes a readable error too. The page shows the message and the error code.", where: "Client/ApiResult.cs, Components/Shared/ApiErrorAlert.razor" },
+      { f: "circ", t: "circ", k: "self", l: "refresh data", title: "The page reloads its data", text: "After a successful change, Home reloads the status and the history panel loads its current page. If an older response arrives after a newer one, it is ignored.", where: "Components/Pages/Home.razor" },
+      { f: "cli", t: "api", l: "GET /status, /stays", title: "Two read requests", text: "Run at the same time to fill the occupancy cards, the cars inside and the history grid.", where: "ParkingApiClient.cs" },
+      { f: "circ", t: "user", k: "ret", l: "UI changes", title: "Only the changes are sent back", text: "Blazor compares the new page with the old one and sends the difference over SignalR.", where: "Blazor Server" }
+    ]
+  }
+};
+function ERR_STEP_FOR(to) {
+  return { f: "mw", t: to, k: "error", l: "error body", title: ERR_STEP.title, text: ERR_STEP.text, where: ERR_STEP.where };
+}
+</script>
+<script>
+"use strict";
+/* ---------- sequence renderer ---------- */
+var state = { flow: "enter", step: 0, timer: null };
+var seq = document.getElementById("seq");
+var LANE_W = 124, PAD = 30, HEAD_H = 50, ROW_H = 46;
+
+function laneX(flow, id) {
+  for (var i = 0; i < flow.lanes.length; i++) if (flow.lanes[i][0] === id) return PAD + i * LANE_W + LANE_W / 2;
+  return 0;
+}
+function drawFlow() {
+  var flow = FLOWS[state.flow];
+  var W = PAD * 2 + flow.lanes.length * LANE_W;
+  var H = HEAD_H + 24 + flow.steps.length * ROW_H + 18;
+  seq.setAttribute("viewBox", "0 0 " + W + " " + H);
+  seq.setAttribute("aria-label", "Sequence diagram: " + flow.label);
+  seq.textContent = "";
+  var defs = sv("defs");
+  var mk = function (id, cls) {
+    var m = sv("marker", { id: id, viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto" });
+    m.appendChild(sv("path", { d: "M0 0L10 5L0 10z", fill: "currentColor" }));
+    return m;
+  };
+  defs.appendChild(mk("sa"));
+  seq.appendChild(defs);
+
+  flow.lanes.forEach(function (l, i) {
+    var cx = PAD + i * LANE_W + LANE_W / 2;
+    seq.appendChild(sv("line", { "class": "life", x1: cx, y1: HEAD_H, x2: cx, y2: H - 8 }));
+    var g = sv("g", { "class": "head" });
+    g.appendChild(sv("rect", { x: cx - LANE_W / 2 + 6, y: 4, width: LANE_W - 12, height: HEAD_H - 8, rx: 8 }));
+    g.appendChild(sv("text", { "class": "h1", x: cx, y: 24 }, l[1]));
+    g.appendChild(sv("text", { "class": "h2", x: cx, y: 38 }, l[2]));
+    seq.appendChild(g);
+  });
+
+  flow.steps.forEach(function (s, i) {
+    var y = HEAD_H + 30 + i * ROW_H;
+    var g = sv("g", { "class": "step" + (s.k === "ret" ? " ret" : "") + (s.k === "error" ? " ret errp" : ""), "data-i": i, role: "button", tabindex: "0", "aria-label": "Step " + (i + 1) + ": " + s.l });
+    g.appendChild(sv("rect", { "class": "band", x: 0, y: y - ROW_H / 2 + 4, width: W, height: ROW_H - 2, rx: 6 }));
+    var x1 = laneX(flow, s.f), x2 = laneX(flow, s.t);
+    if (s.k === "self") {
+      g.appendChild(sv("path", { "class": "ln", d: "M" + x1 + " " + (y - 8) + "H" + (x1 + 34) + "V" + (y + 8) + "H" + (x1 + 3), "marker-end": "url(#sa)" }));
+      g.appendChild(sv("text", { "class": "ml", x: x1 + 42, y: y + 4 }, s.l));
+    } else {
+      var dir = x2 > x1 ? 1 : -1;
+      g.appendChild(sv("line", { "class": "ln", x1: x1, y1: y, x2: x2 - dir * 2, y2: y, "marker-end": "url(#sa)" }));
+      var mid = (x1 + x2) / 2;
+      g.appendChild(sv("text", { "class": "ml", x: mid, y: y - 7, "text-anchor": "middle" }, s.l));
+    }
+    var n = sv("g", { "class": "num" });
+    n.appendChild(sv("circle", { cx: 13, cy: y, r: 9 }));
+    n.appendChild(sv("text", { x: 13, y: y + 3.5 }, String(i + 1)));
+    g.appendChild(n);
+    g.addEventListener("click", function () { stop(); select(i); });
+    g.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); stop(); select(i); }
+    });
+    seq.appendChild(g);
+  });
+  select(state.step);
+}
+
+function select(i) {
+  var flow = FLOWS[state.flow];
+  state.step = Math.max(0, Math.min(flow.steps.length - 1, i));
+  var s = flow.steps[state.step];
+  seq.querySelectorAll(".step").forEach(function (g) {
+    if (Number(g.getAttribute("data-i")) === state.step) g.setAttribute("aria-current", "step"); else g.removeAttribute("aria-current");
+  });
+  document.getElementById("count").textContent = "Step " + (state.step + 1) + " of " + flow.steps.length;
+  document.getElementById("prev").disabled = state.step === 0;
+  document.getElementById("next").disabled = state.step === flow.steps.length - 1;
+  var d = document.getElementById("detail");
+  d.textContent = "";
+  d.appendChild(h("h3", { text: (state.step + 1) + ". " + s.title }));
+  d.appendChild(h("p", { text: s.text }));
+  if (s.fails && s.fails.length) {
+    var f = h("div", { "class": "fails" });
+    s.fails.forEach(function (c) { f.appendChild(h("span", { "class": "fail", text: c.http + "  " + c.code + " " + c.name })); });
+    d.appendChild(h("div", { "class": "eyebrow", text: "Can fail here with" }));
+    d.appendChild(f);
+  }
+  if (s.where) d.appendChild(h("p", { "class": "where", style: "margin-top:12px", text: "Code: " + s.where }));
+}
+function stop() {
+  if (state.timer) { clearInterval(state.timer); state.timer = null; }
+  var b = document.getElementById("play");
+  b.textContent = "Play"; b.setAttribute("aria-pressed", "false");
+}
+function play() {
+  if (state.timer) { stop(); return; }
+  var b = document.getElementById("play");
+  b.textContent = "Pause"; b.setAttribute("aria-pressed", "true");
+  if (state.step >= FLOWS[state.flow].steps.length - 1) select(0);
+  state.timer = setInterval(function () {
+    if (state.step >= FLOWS[state.flow].steps.length - 1) { stop(); return; }
+    select(state.step + 1);
+  }, 2600);
+}
+function setFlow(key) {
+  stop();
+  state.flow = key; state.step = 0;
+  document.querySelectorAll("#flowPicker button").forEach(function (b) {
+    b.setAttribute("aria-pressed", String(b.getAttribute("data-flow") === key));
+  });
+  document.getElementById("flowNote").textContent = FLOWS[key].note;
+  drawFlow();
+}
+var picker = document.getElementById("flowPicker");
+Object.keys(FLOWS).forEach(function (k) {
+  var b = h("button", { type: "button", "data-flow": k, "aria-pressed": "false", text: FLOWS[k].label });
+  b.addEventListener("click", function () { setFlow(k); });
+  picker.appendChild(b);
+});
+document.getElementById("prev").addEventListener("click", function () { stop(); select(state.step - 1); });
+document.getElementById("next").addEventListener("click", function () { stop(); select(state.step + 1); });
+document.getElementById("play").addEventListener("click", play);
+document.getElementById("seqCard").addEventListener("keydown", function (e) {
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); stop(); select(state.step + 1); }
+  if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); stop(); select(state.step - 1); }
+});
+setFlow("enter");
+
+/* ---------- technology and decisions ---------- */
+var TECH = [
+  ["--api", ".NET 10 and ASP.NET Core", "Attribute-routed controllers. [ApiController] turns unreadable requests into 400 responses. Nullable reference types are on everywhere.", "src/ParkingGarage.Api"],
+  ["--app", "Dependency injection", "The built-in container with constructor injection. Singletons: TimeProvider, FeeCalculator, ErrorCatalog, validators. Scoped: services, repositories, unit of work, DbContext.", "Extensions/, DependencyInjection.cs in each layer"],
+  ["--infra", "EF Core 10 and Npgsql", "Mapping is in IEntityTypeConfiguration classes. Migrations are applied at startup when Database:MigrateOnStartup is true.", "Infrastructure/Persistence"],
+  ["--db", "PostgreSQL 17", "Partial unique index, transaction-level advisory locks, timestamptz for UTC and numeric for money.", "docker-compose.yml, docs/database-design.md"],
+  ["--api", "Options pattern with validation", "Capacity, tariff, page sizes, API address and more are configuration. Validators run at startup, so a wrong value stops the app early.", "GarageOptionsValidator, StayHistoryOptionsValidator"],
+  ["--api", "Serilog", "Levels, overrides and sinks come from configuration. Readable text in Development, one JSON object per line in Production.", "appsettings.*.json"],
+  ["--api", "Swagger with XML documentation", "Every endpoint has a summary, samples and response codes. The text is in separate XML files that the controllers include.", "Api/Docs/*.xml"],
+  ["--dom", "Error catalogue", "Stable numeric codes (1xxx generic, 2xxx parking rules) with their texts in a JSON file. The catalogue is checked against the code at startup.", "docs/error-codes.md"],
+  ["--web", "Blazor Server", "A server-rendered page with a live connection. No JavaScript to write, no CORS, and the API address stays on the server.", "src/ParkingGarage.Web"],
+  ["--app", "Tests", "xUnit and Moq for unit tests, FakeTimeProvider for time, WebApplicationFactory with Testcontainers PostgreSQL for integration tests. 301 tests: 170 unit, 43 web client, 88 integration.", "tests/"],
+  ["--infra", "Docker and GitHub Actions", "docker compose starts the database, the API and the web page. The workflow builds, runs all tests and builds both images on every push.", "Dockerfile, .github/workflows/ci.yml"]
+];
+var tg = document.getElementById("techGrid");
+TECH.forEach(function (t) {
+  var c = h("div", { "class": "card tcard", style: "--c:var(" + t[0] + ")" }, [
+    h("h3", { text: t[1] }), h("p", { text: t[2] }), h("div", { "class": "where", text: t[3] })
+  ]);
+  tg.appendChild(c);
+});
+
+var DEC = [
+  ["Four layers with dependencies pointing inward", ["The Domain and Application layers contain the rules and the use cases and depend on no framework. Infrastructure and the API depend on them, never the other way round. The Application layer owns the interfaces (ports) and Infrastructure implements them, so the database can change without touching a rule.", "The Web project is separate on purpose. It only knows the HTTP contract."]],
+  ["Concurrency: an advisory lock plus a unique index", ["Two cars arriving for the last space must not both get in, and the same plate must not enter twice. A capacity limit cannot be expressed as a database constraint, so every entry and exit runs in a transaction that first takes pg_advisory_xact_lock. The partial unique index on the plate is a second guard for duplicates.", "The integration tests send many requests at the same moment to prove it."]],
+  ["The fee rule", ["The first 30 minutes are free, once. After that every started hour costs 2 euro, with a maximum of 15 euro per period of 24 hours counted from entry. The hours are counted after the free time. All three numbers are configuration."]],
+  ["Time is UTC everywhere", ["Times are stored as timestamptz and returned with a Z. Durations are always calculated from UTC values. The code asks TimeProvider for the time, so tests control the clock."]],
+  ["One error shape with stable codes", ["Clients act on internalCode, which never changes, while the texts can improve. Rule violations are exceptions with a code. One middleware turns them into the response. Unexpected errors never leak details, only a trace id that appears in the logs."]],
+  ["Paging for large data", ["GET /stays reads the history page by page with a maximum page size from configuration. /status is not paged because it can never be larger than the capacity.", "Page numbers fit a grid with sorting and jumping. The cost is that a very deep OFFSET gets slower and that every request counts the rows. The next step for a huge table is keyset paging on (entered_at, id), which stays fast at any depth but cannot jump to page N. The performance guide in docs/performance-testing.md shows both effects on a million rows."]],
+  ["Reads and writes are separate paths", ["ParkingService changes data through the repository inside a transaction. The history uses its own query port with a projection and no change tracking. Each side can change without disturbing the other."]]
+];
+var dc = document.getElementById("decisions");
+DEC.forEach(function (d, i) {
+  var det = h("details");
+  if (i === 0) det.setAttribute("open", "");
+  det.appendChild(h("summary", { text: d[0] }));
+  var body = h("div", { "class": "body" });
+  d[1].forEach(function (p) { body.appendChild(h("p", { text: p })); });
+  if (i === 2) {
+    var rows = [["30 minutes", "0"], ["31 minutes", "2"], ["61 minutes", "2"], ["91 minutes", "4"], ["7 h 31 min", "15"], ["24 hours", "15"], ["25 hours", "17"], ["48 hours", "30"]];
+    var tb = h("tbody");
+    rows.forEach(function (r) { tb.appendChild(h("tr", {}, [h("td", { text: r[0] }), h("td", { "class": "num", text: r[1] + " EUR" })])); });
+    var table = h("table", { style: "max-width:320px;margin-top:6px" }, [h("thead", {}, [h("tr", {}, [h("th", { text: "Parked" }), h("th", { "class": "num", text: "Fee" })])]), tb]);
+    body.appendChild(h("div", { "class": "tablewrap", style: "max-width:340px" }, [table]));
+  }
+  det.appendChild(body);
+  dc.appendChild(det);
+});
+
+/* ---------- run and test ---------- */
+var CMDS = [
+  ["Quick start with Docker", "Starts PostgreSQL, the API and the web page. Requires only Docker.", ["docker compose up --build"]],
+  ["Debug in VS Code", "Press F5 and choose 'API + Web + database (Docker)'. It starts PostgreSQL, the API and the web page with the debugger attached, and opens both in the browser. 'API + Web' does the same without starting the database.", []],
+  ["Run from the command line", "Start the database, then the two apps in two terminals.", ["docker compose up -d db", "dotnet run --project src/ParkingGarage.Api", "dotnet run --project src/ParkingGarage.Web"]],
+  ["Run all tests", "The integration tests start their own PostgreSQL with Testcontainers, so Docker must be running.", ["dotnet test ParkingGarage.slnx"]],
+  ["Fill the database with test data", "Creates realistic stays, with fees that follow the tariff, to try the history endpoint on a large table. -Reset deletes all existing stays first.", ["./scripts/seed-stays.ps1 -Count 1000000 -Reset", "./scripts/explain-history.ps1"]],
+  ["Add a database migration", "After changing the model.", ["dotnet ef migrations add <Name> --project src/ParkingGarage.Infrastructure --startup-project src/ParkingGarage.Api --output-dir Persistence/Migrations"]]
+];
+var cm = document.getElementById("cmds");
+CMDS.forEach(function (c) {
+  var box = h("div", { "class": "cmd" }, [h("h3", { text: c[0] }), h("p", { text: c[1] })]);
+  c[2].forEach(function (cmd) {
+    var b = h("button", { type: "button", text: "Copy" });
+    b.addEventListener("click", function () {
+      var done = function (t) { b.textContent = t; setTimeout(function () { b.textContent = "Copy"; }, 1600); };
+      try { navigator.clipboard.writeText(cmd).then(function () { done("Copied"); }, function () { done("Select to copy"); }); }
+      catch (e) { done("Select to copy"); }
+    });
+    box.appendChild(h("div", { "class": "line" }, [h("code", { text: cmd }), b]));
+  });
+  cm.appendChild(box);
+});
+</script>
+</body>
+</html>

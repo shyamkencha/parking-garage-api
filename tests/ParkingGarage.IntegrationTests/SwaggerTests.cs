@@ -19,6 +19,7 @@ public sealed class SwaggerTests(ParkingApiFixture fixture) : ParkingApiTestBase
     [InlineData("/entries", "post")]
     [InlineData("/exits", "post")]
     [InlineData("/status", "get")]
+    [InlineData("/stays", "get")]
     public async Task SwaggerDocument_ContainsTheEndpoints(string path, string method)
     {
         using var document = await GetSwaggerDocumentAsync();
@@ -33,6 +34,7 @@ public sealed class SwaggerTests(ParkingApiFixture fixture) : ParkingApiTestBase
     [InlineData("/entries", "post", "A car enters the garage.")]
     [InlineData("/exits", "post", "A car leaves the garage.")]
     [InlineData("/status", "get", "Returns the free spaces and the cars that are inside.")]
+    [InlineData("/stays", "get", "Returns the history of stays, one page at a time.")]
     public async Task SwaggerDocument_ShowsTheEndpointDocumentation(string path, string method, string expectedSummary)
     {
         using var document = await GetSwaggerDocumentAsync();
@@ -47,6 +49,7 @@ public sealed class SwaggerTests(ParkingApiFixture fixture) : ParkingApiTestBase
     [InlineData("/entries", "post", new[] { "201", "400", "409", "500" })]
     [InlineData("/exits", "post", new[] { "200", "400", "404", "500" })]
     [InlineData("/status", "get", new[] { "200", "500" })]
+    [InlineData("/stays", "get", new[] { "200", "400", "500" })]
     public async Task SwaggerDocument_ListsTheResponseCodes(string path, string method, string[] expectedCodes)
     {
         using var document = await GetSwaggerDocumentAsync();
@@ -57,6 +60,20 @@ public sealed class SwaggerTests(ParkingApiFixture fixture) : ParkingApiTestBase
         foreach (var code in expectedCodes)
         {
             Assert.Contains(code, codes);
+        }
+    }
+
+    [Fact]
+    public async Task SwaggerDocument_DescribesTheQueryParametersOfTheHistory()
+    {
+        using var document = await GetSwaggerDocumentAsync();
+
+        var parameters = document.RootElement.GetProperty("paths").GetProperty("/stays").GetProperty("get").GetProperty("parameters");
+        var names = parameters.EnumerateArray().Select(parameter => parameter.GetProperty("name").GetString()).ToArray();
+
+        foreach (var name in new[] { "page", "pageSize", "licensePlate", "status", "from", "to", "sortBy", "sortDirection" })
+        {
+            Assert.Contains(name, names);
         }
     }
 

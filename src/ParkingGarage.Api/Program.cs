@@ -1,8 +1,10 @@
+using System.Text.Json.Serialization;
 using ParkingGarage.Api.ErrorHandling;
 using ParkingGarage.Api.Extensions;
 using ParkingGarage.Application;
 using ParkingGarage.Infrastructure;
 using Serilog;
+using Serilog.Events;
 
 Log.Logger = new LoggerConfiguration()
     .WriteTo.Console()
@@ -17,18 +19,24 @@ try
         .ReadFrom.Configuration(context.Configuration)
         .ReadFrom.Services(services));
 
-    builder.Services.AddControllers();
+    builder.Services.AddControllers()
+        .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
     builder.Services
         .AddGarageOptions(builder.Configuration)
+        .AddStayHistoryOptions(builder.Configuration)
         .AddApplication()
         .AddInfrastructure(provider => provider.GetRequiredService<IConfiguration>().GetConnectionString("Default")
             ?? throw new InvalidOperationException("Connection string 'Default' is not configured."))
+        .AddApiHealthChecks()
         .AddErrorHandling(builder.Configuration)
         .AddApiDocumentation();
 
     var app = builder.Build();
 
-    app.UseSerilogRequestLogging();
+    app.UseSerilogRequestLogging(options => options.GetLevel = (httpContext, _, exception) =>
+        exception is not null || httpContext.Response.StatusCode >= 500 ? LogEventLevel.Error
+        : httpContext.Request.Path.StartsWithSegments("/health") ? LogEventLevel.Verbose
+        : LogEventLevel.Information);
     app.UseMiddleware<ExceptionHandlingMiddleware>();
 
     if (app.Configuration.GetValue<bool>("Swagger:Enabled"))
@@ -37,6 +45,7 @@ try
     }
 
     app.MapControllers();
+    app.MapHealthEndpoints();
 
     if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     {

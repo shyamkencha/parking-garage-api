@@ -1,0 +1,196 @@
+@inject ParkingApiClient Api
+@inject IOptions<UiOptions> Ui
+
+<section class="panel">
+    <div class="panel-head">
+        <h2>History</h2>
+        <button type="button" class="btn small" disabled="@loading" @onclick="LoadAsync">Reload</button>
+    </div>
+
+    <div class="filters">
+        <div class="field">
+            <label for="filter-plate">License plate</label>
+            <input id="filter-plate" class="input" type="text" placeholder="contains…" autocomplete="off"
+                   @bind="query.LicensePlate" @bind:after="ApplyFiltersAsync" />
+        </div>
+        <div class="field">
+            <label for="filter-status">Status</label>
+            <select id="filter-status" class="input" @bind="query.Status" @bind:after="ApplyFiltersAsync">
+                @foreach (var status in Enum.GetValues<StayStatusFilter>())
+                {
+                    <option value="@status">@status</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="filter-from">Entered from (UTC)</label>
+            <input id="filter-from" class="input" type="date" @bind="query.From" @bind:after="ApplyFiltersAsync" />
+        </div>
+        <div class="field">
+            <label for="filter-to">Entered to (UTC)</label>
+            <input id="filter-to" class="input" type="date" @bind="query.To" @bind:after="ApplyFiltersAsync" />
+        </div>
+        <div class="field">
+            <label for="filter-size">Rows per page</label>
+            <select id="filter-size" class="input" @bind="query.PageSize" @bind:after="ApplyFiltersAsync">
+                @foreach (var size in pageSizes)
+                {
+                    <option value="@size">@size</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <button type="button" class="btn" @onclick="ClearFiltersAsync">Clear filters</button>
+        </div>
+    </div>
+
+    <ApiErrorAlert Error="error" />
+
+    <div class="table-wrap @(loading ? "loading" : string.Empty)" aria-busy="@(loading ? "true" : "false")">
+        <table class="grid">
+            <thead>
+                <tr>
+                    <SortableHeader Title="License plate" Field="StaySortField.LicensePlate" Current="query.SortBy" Direction="query.SortDirection" OnSort="SortAsync" />
+                    <SortableHeader Title="Entered" Field="StaySortField.EnteredAt" Current="query.SortBy" Direction="query.SortDirection" OnSort="SortAsync" />
+                    <SortableHeader Title="Left" Field="StaySortField.LeftAt" Current="query.SortBy" Direction="query.SortDirection" OnSort="SortAsync" />
+                    <th>Parking time</th>
+                    <SortableHeader Title="Fee" Field="StaySortField.Fee" Current="query.SortBy" Direction="query.SortDirection" OnSort="SortAsync" />
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (page is not null)
+                {
+                    foreach (var stay in page.Items)
+                    {
+                        <tr>
+                            <td class="plate">@stay.LicensePlate</td>
+                            <td>@Display.Utc(stay.EnteredAt)</td>
+                            <td>@(stay.LeftAt is { } leftAt ? Display.Utc(leftAt) : "—")</td>
+                            <td>@(stay.ParkingTime is { } parked ? Display.Duration(parked) : "—")</td>
+                            <td class="num">@(stay.Fee is { } fee ? Display.Money(fee, page.Currency) : "—")</td>
+                            <td><span class="badge @(stay.LeftAt is null ? "inside" : "left")">@(stay.LeftAt is null ? "Inside" : "Left")</span></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (page is not null)
+    {
+        <div class="grid-footer">
+            <span class="muted">@Summary</span>
+            <Pager Page="page.Page" TotalPages="page.TotalPages" PageChanged="GoToPageAsync" />
+        </div>
+    }
+</section>
+
+@code {
+    private static readonly int[] PageSizeChoices = [10, 25, 50];
+
+    private readonly StayQueryModel query = new();
+    private int[] pageSizes = [];
+    private StayPageModel? page;
+    private ApiError? error;
+    private bool loading;
+    private int latestRequest;
+
+    private string Summary
+    {
+        get
+        {
+            if (page is null || page.TotalCount == 0)
+            {
+                return "No stays found.";
+            }
+
+            var first = (page.Page - 1) * page.PageSize + 1;
+            var last = first + page.Items.Count - 1;
+            return $"Showing {first}–{last} of {page.TotalCount}";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var initial = Ui.Value.HistoryPageSize;
+        query.PageSize = initial;
+        pageSizes = PageSizeChoices.Append(initial).Distinct().Order().ToArray();
+
+        await LoadAsync();
+    }
+
+    public Task RefreshAsync() => LoadAsync();
+
+    private Task ApplyFiltersAsync()
+    {
+        query.Page = 1;
+        return LoadAsync();
+    }
+
+    private Task GoToPageAsync(int number)
+    {
+        query.Page = number;
+        return LoadAsync();
+    }
+
+    private Task SortAsync(StaySortField field)
+    {
+        if (query.SortBy == field)
+        {
+            query.SortDirection = query.SortDirection == SortDirection.Ascending
+                ? SortDirection.Descending
+                : SortDirection.Ascending;
+        }
+        else
+        {
+            query.SortBy = field;
+            query.SortDirection = SortDirection.Ascending;
+        }
+
+        query.Page = 1;
+        return LoadAsync();
+    }
+
+    private Task ClearFiltersAsync()
+    {
+        query.LicensePlate = null;
+        query.Status = StayStatusFilter.All;
+        query.From = null;
+        query.To = null;
+        query.Page = 1;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var request = ++latestRequest;
+        loading = true;
+        error = null;
+
+        var result = await Api.GetStaysAsync(query);
+
+        if (request != latestRequest)
+        {
+            return;
+        }
+
+        if (!result.IsSuccess)
+        {
+            error = result.Error;
+        }
+        else if (result.Value.Items.Count == 0 && result.Value.TotalPages > 0 && query.Page > result.Value.TotalPages)
+        {
+            query.Page = result.Value.TotalPages;
+            await LoadAsync();
+            return;
+        }
+        else
+        {
+            page = result.Value;
+        }
+
+        loading = false;
+        StateHasChanged();
+    }
+}

@@ -1,14 +1,5 @@
 namespace ParkingGarage.Domain;
 
-/// <summary>
-/// Calculates the parking fee.
-/// <list type="bullet">
-/// <item>The first <see cref="ParkingTariff.FreeMinutes"/> of a stay are free.</item>
-/// <item>After that every started hour costs <see cref="ParkingTariff.HourlyRate"/>.</item>
-/// <item>The stay is split into consecutive periods of 24 hours, counted from the moment of entry.
-/// Each period costs at most <see cref="ParkingTariff.DailyCap"/>.</item>
-/// </list>
-/// </summary>
 public sealed class FeeCalculator(ParkingTariff tariff) : IFeeCalculator
 {
     private static readonly TimeSpan BillingPeriod = TimeSpan.FromHours(24);

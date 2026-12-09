@@ -1,0 +1,39 @@
+<section class="panel">
+    <h2>Occupancy</h2>
+
+    @if (Status is null)
+    {
+        <p class="muted">No data yet.</p>
+    }
+    else
+    {
+        <div class="cards">
+            <div class="card">
+                <span class="label">Capacity</span>
+                <span class="value">@Status.Capacity</span>
+            </div>
+            <div class="card">
+                <span class="label">Occupied</span>
+                <span class="value">@Status.OccupiedSpaces</span>
+            </div>
+            <div class="card">
+                <span class="label">Free</span>
+                <span class="value @(Status.FreeSpaces == 0 ? "danger" : "ok")">@Status.FreeSpaces</span>
+            </div>
+        </div>
+
+        <div class="meter" role="progressbar" aria-label="Occupied spaces"
+             aria-valuemin="0" aria-valuemax="@Status.Capacity" aria-valuenow="@Status.OccupiedSpaces">
+            <div class="meter-fill @(Status.FreeSpaces == 0 ? "full" : string.Empty)" style="width: @(Percent)%"></div>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public StatusModel? Status { get; set; }
+
+    private int Percent => Status is { Capacity: > 0 }
+        ? Math.Min(100, Status.OccupiedSpaces * 100 / Status.Capacity)
+        : 0;
+}

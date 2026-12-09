@@ -6,7 +6,6 @@ namespace ParkingGarage.Infrastructure.Persistence;
 
 internal sealed class UnitOfWork(ParkingDbContext db) : IUnitOfWork
 {
-    // PostgreSQL advisory lock that is held until the transaction ends.
     private const long GarageLockKey = 7_301_001;
 
     public async Task<IUnitOfWorkTransaction> BeginExclusiveTransactionAsync(CancellationToken cancellationToken)

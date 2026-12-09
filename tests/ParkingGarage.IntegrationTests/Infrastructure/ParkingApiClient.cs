@@ -4,9 +4,6 @@ using ParkingGarage.Api.Contracts;
 
 namespace ParkingGarage.IntegrationTests.Infrastructure;
 
-/// <summary>
-/// Calls the three endpoints of the API.
-/// </summary>
 public sealed class ParkingApiClient(HttpClient http)
 {
     public Task<HttpResponseMessage> EnterAsync(string licensePlate) =>
@@ -28,7 +25,17 @@ public sealed class ParkingApiClient(HttpClient http)
         return (await response.Content.ReadFromJsonAsync<StatusResponse>())!;
     }
 
-    /// <summary>Enters a car and fails the test when the entry is refused.</summary>
+    public Task<HttpResponseMessage> GetStaysAsync(string query = "") =>
+        http.GetAsync(string.IsNullOrEmpty(query) ? "/stays" : $"/stays?{query}");
+
+    public async Task<StayPageResponse> GetStayPageAsync(string query = "")
+    {
+        var response = await GetStaysAsync(query);
+        response.EnsureSuccessStatusCode();
+
+        return (await response.Content.ReadFromJsonAsync<StayPageResponse>())!;
+    }
+
     public async Task<EntryResponse> EnterSuccessfullyAsync(string licensePlate)
     {
         var response = await EnterAsync(licensePlate);

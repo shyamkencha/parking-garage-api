@@ -41,6 +41,7 @@ public class ErrorCatalogTests
     [InlineData(ErrorCodes.GarageFull, 409, "GarageFull")]
     [InlineData(ErrorCodes.VehicleAlreadyInside, 409, "VehicleAlreadyInside")]
     [InlineData(ErrorCodes.VehicleNotInside, 404, "VehicleNotInside")]
+    [InlineData(ErrorCodes.InvalidStayQuery, 400, "InvalidStayQuery")]
     public void Create_ShippedCatalog_MapsEveryCodeToItsStatusAndName(int code, int expectedStatus, string expectedName)
     {
         var error = ShippedCatalog().Create(code, "value");

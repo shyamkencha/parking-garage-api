@@ -1,8 +1,5 @@
 namespace ParkingGarage.IntegrationTests.Infrastructure;
 
-/// <summary>
-/// Gives every test an empty garage, an API client and the shared clock.
-/// </summary>
 public abstract class ParkingApiTestBase(ParkingApiFixture fixture) : IAsyncLifetime
 {
     protected ParkingApiFixture Fixture => fixture;

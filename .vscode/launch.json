@@ -40,6 +40,40 @@
         "ASPNETCORE_ENVIRONMENT": "Development",
         "ASPNETCORE_URLS": "http://localhost:5080"
       }
+    },
+    {
+      "name": "Parking Garage Web",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-web",
+      "program": "${workspaceFolder}/src/ParkingGarage.Web/bin/Debug/net10.0/ParkingGarage.Web.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/src/ParkingGarage.Web",
+      "stopAtEntry": false,
+      "console": "internalConsole",
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s"
+      },
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5090"
+      }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "API + Web + database (Docker)",
+      "configurations": [ "Parking Garage API + database (Docker)", "Parking Garage Web" ],
+      "preLaunchTask": "database-and-build-all",
+      "stopAll": true
+    },
+    {
+      "name": "API + Web",
+      "configurations": [ "Parking Garage API", "Parking Garage Web" ],
+      "preLaunchTask": "build-all",
+      "stopAll": true
     }
   ]
 }
