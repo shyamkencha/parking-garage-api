@@ -15,3 +15,12 @@ The long version, with alternatives and known limits, is in [docs/design-notes.m
 - Idempotency keys, so a gate can retry safely.
 - Keyset paging and a trigram index for plate search when the history is large.
 - Authentication, metrics and tracing.
+
+## How I used AI
+I used Claude as a coding assistant throughout, for drafts of the code, tests, scripts and documentation. I decided what to build and directed each part: the four layers, the error handling with stable codes, the Swagger documentation in XML files, the health checks, the test data script, the architecture diagrams and the documentation. I required that nothing is hard coded: capacity, tariff, page sizes, the API address and the intervals are all configuration. I reviewed the code, the documentation and the database design myself, and ran the tests, the Docker setup and the queries before keeping anything.
+
+**One suggestion I changed.** A worked example for a 61 minute stay was wrong. I checked it against the brief and wrote the rule down: the free 30 minutes are deducted first, so 61 minutes cost 2 euro. The other reading, which would charge 4 euro, is described in the design notes and rejected, because it charges for the free minutes.
+
+I also asked for the structure myself: a first proposal had two projects, and I chose four layers so the rules can be unit tested without a database.
+
+The AI never committed or pushed anything. I made every commit myself, after reviewing the changes, and I tested the behaviour by hand against the rules in the brief to make sure the code does what was asked.
